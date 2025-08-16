@@ -1,221 +1,176 @@
-# Template for creating OpenSearch Plugins
-This Repo is a GitHub Template repository ([Learn more about that](https://docs.github.com/articles/creating-a-repository-from-a-template/)).
-Using it would create a new repo that is the boilerplate code required for an [OpenSearch Plugin](https://opensearch.org/blog/technical-posts/2021/06/my-first-steps-in-opensearch-plugins/). 
-This plugin on its own would not add any functionality to OpenSearch, but it is still ready to be installed.
-It comes packaged with:
- - Integration tests of two types: Yaml and IntegTest.
- - Empty unit tests file
- - Notice and License files (Apache License, Version 2.0)
- - A `build.gradle` file supporting this template's current state.
+# OpenSearch Chaos Engine (alpha-v1)
 
----
----
-1. [Create your plugin repo using this template](#create-your-plugin-repo-using-this-template)
-   - [Official plugins](#official-plugins)
-   - [Thirdparty plugins](#thirdparty-plugins)
-2. [Fix up the template to match your new plugin requirements](#fix-up-the-template-to-match-your-new-plugin-requirements)
-   - [Plugin Name](#plugin-name)
-   - [Plugin Path](#plugin-path)
-   - [Update the `build.gradle` file](#update-the-buildgradle-file)
-   - [Update the tests](#update-the-tests)
-   - [Running the tests](#running-the-tests)
-   - [Running testClusters with the plugin installed](#running-testclusters-with-the-plugin-installed)
-   - [Cleanup template code](#cleanup-template-code)
-   - [Editing the CI workflow](#Editing-the-CI-workflow)
-3. [License](#license)
-4. [Copyright](#copyright)
----
----
+A lightweight chaos plugin for OpenSearch 2.17.x that injects fixed latency into node-to-node transport traffic.
+Useful for quickly simulating slow networks during indexing, search, replication, and cluster operations.
 
-## Create your plugin repo using this template
-Click on "Use this Template"
+Status: ⚠️ Alpha — hard-coded delay; no REST/UI yet.
 
-![Use this Template](https://docs.github.com/assets/images/help/repository/use-this-template-button.png)
+License: Apache-2.0
 
-Name the repository, and provide a description.
+### What it does (alpha-v1)
 
-Depending on the plugin relationship with the OpenSearch organization we currently recommend the following naming conventions and optional follow-up checks:
+- Registers a TransportInterceptor (via NetworkPlugin) that delays outbound inter-node sends by a fixed number of milliseconds (e.g., 250 ms).
+- Delay is done asynchronously via the node’s ThreadPool.schedule(...) (no blocking of transport threads).
+- Applies to all transport actions (search phases, bulk replication, cluster actions, etc.).
+- Works cluster-wide (install on each node).
 
-### Official plugins
 
-For the **official plugins** that live within the OpenSearch organization (i.e. they are included in [OpenSearch/plugins/](https://github.com/opensearch-project/OpenSearch/tree/main/plugins) or [OpenSearch/modules/](https://github.com/opensearch-project/OpenSearch/tree/main/modules) folder), and **which share the same release cycle as OpenSearch** itself:
+### SOP: Run with OpenSearch (single node, quick check)
 
-- Do not include the word `plugin` in the repo name (e.g. [job-scheduler](https://github.com/opensearch-project/job-scheduler))
-- Use lowercase repo names
-- Use spinal case for repo names (e.g. [job-scheduler](https://github.com/opensearch-project/job-scheduler))
-- Do not include the word `OpenSearch` or `OpenSearch Dashboards` in the repo name
-- Provide a meaningful description, e.g. `An OpenSearch Dashboards plugin to perform real-time and historical anomaly detection on OpenSearch data`.
+Build OpenSearch tarball (choose one):
 
-### Thirdparty plugins
-
-For the **3rd party plugins** that are maintained as independent projects in separate GitHub repositories **with their own release cycles** the recommended naming convention should follow the same rules as official plugins with some exceptions and few follow-up checks:
-
-- Inclusion of the words like `OpenSearch` or `OpenSearch Dashboard` (and in reasonable cases even `plugin`) are welcome because they can increase the chance of discoverability of the repository
-- Check the plugin versioning policy is documented and help users know which versions of the plugin are compatible and recommended for specific versions of OpenSearch 
-- Review [CONTRIBUTING.md](CONTRIBUTING.md) document which is by default tailored to the needs of Amazon Web Services developer teams. You might want to update or further customize specific parts related to:
-  - **Code of Conduct** (if you do not already have CoC policy then there are several options to start with, such as [Contributor Covenant](https://www.contributor-covenant.org/)),
-  - **Security Policy** (you should let users know how they can safely report security vulnerabilities),
-  - Check if you need explicit part about **Trademarks and Attributions** (if you use any registered or non-registered trademarks we recommend following applicable "trademark-use" documents provided by respective trademark owners)
-
-## Fix up the template to match your new plugin requirements
-
-This is the file tree structure of the source code, as you can see there are some things you will want to change.
-
-```
-`-- src
-    |-- main
-    |   `-- java
-    |       `-- org
-    |           `-- example
-    |               `-- path
-    |                   `-- to
-    |                       `-- plugin
-    |                           `-- RenamePlugin.java
-    |-- test
-    |   `-- java
-    |       `-- org
-    |           `-- example
-    |               `-- path
-    |                   `-- to
-    |                       `-- plugin
-    |                           |-- RenamePluginIT.java
-    |                           `-- RenameTests.java
-    `-- yamlRestTest
-        |-- java
-        |   `-- org
-        |       `-- example
-        |           `-- path
-        |               `-- to
-        |                   `-- plugin
-        |                       `-- RenameClientYamlTestSuiteIT.java
-        `-- resources
-            `-- rest-api-spec
-                `-- test
-                    `-- 10_basic.yml
-
+macOS
+```shell
+cd ~/OpenSearch/opensearch
+./gradlew :distribution:archives:darwin-tar:assemble -DskipTests
 ```
 
-### Plugin Name
-Now that you have named the repo, you can change the plugin class `RenamePlugin.java` to have a meaningful name, keeping the `Plugin` suffix.
-Change `RenamePluginIT.java`, `RenameTests.java`, and `RenameClientYamlTestSuiteIT.java` accordingly, keeping the `PluginIT`, `Tests`, and `ClientYamlTestSuiteIT` suffixes.
+Linux
+```shell
+cd ~/OpenSearch/opensearch
+./gradlew :distribution:archives:linux-tar:assemble -DskipTests
+```
 
-### Plugin Path 
-You will need to change these paths in the source tree:
+Unpack:
+```shell
+mkdir -p ~/OpenSearch/run-os
+tar xzf distribution/archives/*-tar/build/distributions/opensearch-2.17.*-*-x64.tar.gz -C ~/OpenSearch/run-os
+OS_HOME=$(echo ~/OpenSearch/run-os/opensearch-2.17*)
+```
 
-1) Package Path
+Dev config (disable security for local testing):
+```shell
+cat >> "$OS_HOME/config/opensearch.yml" <<'YML'
+cluster.name: os-dev-217
+node.name: node-1
+discovery.type: single-node
+YML
+```
+
+Install plugin:
+```shell
+ZIP="$(ls -t ~/OpenSearch/chaos-engine/build/distributions/*.zip | head -n1)"
+cd "$OS_HOME"
+bin/opensearch-plugin remove opensearch-chaos-engine || true
+bin/opensearch-plugin install --batch "file://$ZIP"
+```
+
+Start & verify:
+```shell
+./bin/opensearch
+```
+
+new terminal:
+```shell
+curl -s http://localhost:9200/_cat/plugins?v
+```
+
+You should see a row for opensearch-chaos-engine. (Single node won’t show latency effects; see multi-node SOP below.)
+
+### SOP: Run Multi-Node (to observe latency)
+1) Duplicate the distro into two nodes
+    ```shell
+   BASE_DIR=$OS_HOME  # from earlier unpack
+   NODE1=~/OpenSearch/run-os/node-1
+   NODE2=~/OpenSearch/run-os/node-2
+   cp -R "$BASE_DIR" "$NODE1"
+   cp -R "$BASE_DIR" "$NODE2"
+   ```
+
+2) Configure both nodes (no single-node mode)
+
+    node-1 `($NODE1/config/opensearch.yml)`
+    ```yaml
+    cluster.name: os-dev-217
+    node.name: node-1
+    network.host: 127.0.0.1
+    http.port: 9200
+    transport.port: 9300
+    discovery.seed_hosts: ["127.0.0.1:9300","127.0.0.1:9301"]
+    cluster.initial_cluster_manager_nodes: ["node-1","node-2"]   # only needed on first bootstrap
     ```
-    `-- org
-        `-- example
+
+    node-2 `($NODE2/config/opensearch.yml)`
+    ```yaml
+    cluster.name: os-dev-217
+    node.name: node-2
+    network.host: 127.0.0.1
+    http.port: 9201
+    transport.port: 9301
+    discovery.seed_hosts: ["127.0.0.1:9300","127.0.0.1:9301"]
     ```
-    Let's call this our *package path*. In Java, package naming convention is to use a domain name in order to create a unique package name.
-    This is normally your organization's domain.
 
-2) Plugin Path
-    ```
-     `-- path
-         `-- to
-             `-- plugin
-    ```
-    Let's call this our *plugin path*, as the plugin class would be installed in OpenSearch under that path.
-    This can be an existing path in OpenSearch, or it can be a unique path for your plugin. We recommend changing it to something meaningful.
-
-3) Change all these path occurrences to match your chosen path and naming by following [this](#update-the-buildgradle-file) section
-
-### Update the `build.gradle` file
-
-Update the following section, using the new repository name and description, plugin class name, package and plugin paths:
-
-```
-def pluginName = 'rename'                // Can be the same as new repo name except including words `plugin` or `OpenSearch` is discouraged
-def pluginDescription = 'Custom plugin'  // Can be same as new repo description
-def packagePath = 'org.example'          // The package name for your plugin (convention is to use your organization's domain name)
-def pathToPlugin = 'path.to.plugin'      // The path you chose for the plugin
-def pluginClassName = 'RenamePlugin'     // The plugin class name
+(Optional) Smaller heap so both run comfortably
+```shell
+for N in "$NODE1" "$NODE2"; do
+mkdir -p "$N/config/jvm.options.d"
+printf "%s\n" "-Xms512m" "-Xmx512m" > "$N/config/jvm.options.d/heap.options"
+done
 ```
 
-Next update the version of OpenSearch you want the plugin to be installed into. Change the following param:
+(Important) If you previously started nodes with other configs, wipe old state:
+```shell
+rm -rf "$NODE1/data" "$NODE1/logs" "$NODE2/data" "$NODE2/logs"
 ```
-    ext {
-        opensearch_version = "1.0.0-beta1" // <-- change this to the version your plugin requires
+
+3) Install the plugin on both nodes
+    ```shell
+   ZIP="$(ls -t ~/OpenSearch/chaos-engine/build/distributions/*.zip | head -n1)"
+   for N in "$NODE1" "$NODE2"; do
+   "$N/bin/opensearch-plugin" remove opensearch-chaos-engine || true
+   "$N/bin/opensearch-plugin" install --batch "file://$ZIP"
+   done
+   ```
+
+4) Start the cluster
+    Terminal A:
+    ```shell
+    cd "$NODE1" && ./bin/opensearch
+    ```
+
+    Terminal B (after node-1 is up):
+    ```shell
+    cd "$NODE2" && ./bin/opensearch
+    ```
+
+Verify:
+```shell
+curl -s http://localhost:9200/_cat/nodes?v
+curl -s http://localhost:9200/_cat/plugins?v
+```
+
+### Configuration (alpha-v1)
+
+- Delay is hard-coded in plugin source, e.g.:
+    ```java
+    private static final long LATENCY_MS = 250;
+    ```
+  Change it and rebuild the plugin ZIP to adjust.
+
+- To see logs for each delayed send, add to config/log4j2.properties on each node:
+    ```ini
+    logger.chaos.name = org.opensearch.chaos.plugin
+    logger.chaos.level = debug
+    ```
+### Troubleshooting
+
+- **Version mismatch**: opensearch.version in the plugin must exactly match the OpenSearch build (including -SNAPSHOT).
+
+- **Create-index 403 / flood stage**
+Relax or disable disk watermarks for local dev:
+    ```shell
+    curl -s -X PUT 'http://localhost:9200/_cluster/settings' -H 'Content-Type: application/json' -d '{
+    "persistent": {
+    "cluster.routing.allocation.disk.threshold_enabled": false,
+    "cluster.blocks.create_index": false,
+    "cluster.blocks.read_only": false,
+    "cluster.blocks.read_only_allow_delete": false
     }
+    }'
+    ```
+
+###  Uninstall
+```shell
+# per node
+bin/opensearch-plugin remove opensearch-chaos-engine
 ```
-
-- Run `./gradlew preparePluginPathDirs` in the terminal
-- Move the java classes into the new directories (will require to edit the `package` name in the files as well)
-- Delete the old directories (the `org.example` directories)
-
-### Update the tests
-Notice that in the tests we are checking that the plugin was installed by sending a GET `/_cat/plugins` request to the cluster and expecting `rename` to be in the response.
-In order for the tests to pass you must change `rename` in `RenamePluginIT.java` and in `10_basic.yml` to be the `pluginName` you defined in the `build.gradle` file in the previous section.
-
-### Running the tests
-You may need to install OpenSearch and build a local artifact for the integration tests and build tools ([Learn more here](https://github.com/opensearch-project/opensearch-plugins/blob/main/BUILDING.md)):
-
-```
-~/OpenSearch (main)> git checkout 1.0.0-beta1 -b beta1-release
-~/OpenSearch (main)> ./gradlew publishToMavenLocal -Dbuild.version_qualifier=beta1 -Dbuild.snapshot=false
-```
-
-Now you can run all the tests like so:
-```
-./gradlew check
-```
-
-### Running testClusters with the plugin installed 
-```
-./gradlew run
-```
-
-Then you can see that your plugin has been installed by running: 
-```
-curl -XGET 'localhost:9200/_cat/plugins'
-```
-
-### Cleanup template code
-- You can now delete the unused paths - `path/to/plugin`.
-- Remove this from the `build.gradle`:
-
-```
-tasks.register("preparePluginPathDirs") {
-    mustRunAfter clean
-    doLast {
-        def newPath = pathToPlugin.replace(".", "/")
-        mkdir "src/main/java/$packagePath/$newPath"
-        mkdir "src/test/java/$packagePath/$newPath"
-        mkdir "src/yamlRestTest/java/$packagePath/$newPath"
-    }
-}
-```
-
-- Last but not least, add your own `README.md` instead of this one 
-
-### Editing the CI workflow
-You may want to edit the CI of your new repo.
-  
-In your new GitHub repo, head over to `.github/workflows/CI.yml`. This file describes the workflow for testing new push or pull-request actions on the repo.
-Currently, it is configured to build the plugin and run all the tests in it.
-
-You may need to alter the dependencies required by your new plugin.
-Also, the **OpenSearch version** in the `Build OpenSearch` and in the `Build and Run Tests` steps should match your plugins version in the `build.gradle` file.
-
-To view more complex CI examples you may want to checkout the workflows in official OpenSearch plugins, such as [anomaly-detection](https://github.com/opensearch-project/anomaly-detection/blob/main/.github/workflows/test_build_multi_platform.yml).
-
-## Your Plugin's License
-Source code files in this template contains the following header:
-```
-/*
-* SPDX-License-Identifier: Apache-2.0
-*
-* The OpenSearch Contributors require contributions made to
-* this file be licensed under the Apache-2.0 license or a
-* compatible open source license.
-  */
-```
-This plugin template is indeed open-sourced while you might choose to use it to create a proprietary plugin.
-Be sure to update your plugin to meet any licensing requirements you may be subject to.
-
-## License
-This code is licensed under the Apache 2.0 License. See [LICENSE.txt](LICENSE.txt).
-
-## Copyright
-Copyright OpenSearch Contributors. See [NOTICE](NOTICE.txt) for details.
