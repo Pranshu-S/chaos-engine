@@ -1,19 +1,75 @@
-# OpenSearch Chaos Engine (alpha-v1)
+# OpenSearch Chaos Engine (beta-v1)
 
 A lightweight chaos plugin for OpenSearch 2.17.x that injects fixed latency into node-to-node transport traffic.
 Useful for quickly simulating slow networks during indexing, search, replication, and cluster operations.
 
-Status: ⚠️ Alpha — hard-coded delay; no REST/UI yet.
+Status: 🟡 Beta v1 — runtime enable/disable via REST; stored in cluster state with TTL.
 
 License: Apache-2.0
 
-### What it does (alpha-v1)
+### What’s new in beta-v1
 
-- Registers a TransportInterceptor (via NetworkPlugin) that delays outbound inter-node sends by a fixed number of milliseconds (e.g., 250 ms).
-- Delay is done asynchronously via the node’s ThreadPool.schedule(...) (no blocking of transport threads).
-- Applies to all transport actions (search phases, bulk replication, cluster actions, etc.).
-- Works cluster-wide (install on each node).
+- ✅ REST API to start a cluster-wide latency window with a duration (TTL).
 
+- ✅ Cluster State metadata (chaos_latency) so the rule persists across restarts and auto-expires.
+
+- ✅ `/_chaos/state` endpoint for human-friendly status.
+
+
+### API Reference
+
+#### Start/Update latency window
+
+`POST /_chaos/latency`
+
+**Request**
+```json
+{
+  "delay_ms": 250,      
+  "duration_ms": 30000  
+}
+```
+**Response**
+```json
+{
+  "delay_ms": 250,
+  "expires_at": 1755355464306 
+}
+```
+Notes:
+- Calling this again overwrites the current window with a new delay/expiry.
+- If delay_ms is 0, the rule effectively disables itself immediately.
+
+#### Read current chaos state
+`GET /_chaos/state`
+
+```json
+{
+  "chaos_latency": {
+    "delay_ms": 250,
+    "expires_at": 1755355464306,
+    "active": true
+  }
+}
+```
+
+#### (Debug) Inspect raw cluster-state metadata
+
+`GET /_cluster/state/metadata?filter_path=metadata.chaos_latency&pretty`
+
+```json
+{
+  "metadata": {
+    "customs": {
+      "chaos_latency": {
+        "delay_ms": 250,
+        "expires_at": 1755355464306
+      }
+    }
+  }
+}
+
+```
 
 ### SOP: Run with OpenSearch (single node, quick check)
 
