@@ -65,28 +65,31 @@ public class TransportStartChaosLatencyAction extends TransportClusterManagerNod
 
         final long now = System.currentTimeMillis();
         final long expiresAt = now + request.getDurationMs();
-        final ChaosLatencyMetadata newMeta = new ChaosLatencyMetadata(request.getDelayMs(), expiresAt);
 
-        // Use submitStateUpdateTask on 2.17
-        clusterService.submitStateUpdateTask("chaos_latency_update",
-                new ClusterStateUpdateTask(Priority.NORMAL) {
-                    @Override
-                    public ClusterState execute(ClusterState current) {
-                        Metadata.Builder md = Metadata.builder(current.metadata())
-                                .putCustom(ChaosLatencyMetadata.NAME, newMeta);
-                        return ClusterState.builder(current).metadata(md).build();
-                    }
+        // Build selector from request (nulls allowed)
+        ChaosLatencyMetadata.NodeSel nodes = null;
+        if (request.getNodeIds()!=null || request.getNodeNames()!=null || request.getNodeRoles()!=null || request.getNodeAttrs()!=null) {
+            nodes = new ChaosLatencyMetadata.NodeSel(request.getNodeIds(), request.getNodeNames(), request.getNodeRoles(), request.getNodeAttrs());
+        }
+        ChaosLatencyMetadata.ActionSel actions = (request.getActionGlobs()!=null)
+                ? new ChaosLatencyMetadata.ActionSel(request.getActionGlobs())
+                : null;
 
-                    // 2.17 signature includes the source
-                    @Override
-                    public void onFailure(String source, Exception e) {
-                        listener.onFailure(e);
-                    }
+        ChaosLatencyMetadata.Selector selector = (request.getDirection()!=null || nodes!=null || actions!=null)
+                ? new ChaosLatencyMetadata.Selector(request.getDirection(), nodes, actions)
+                : null;
 
-                    @Override
-                    public void clusterStateProcessed(String source, ClusterState oldState, ClusterState newState) {
-                        listener.onResponse(new StartChaosLatencyResponse(request.getDelayMs(), expiresAt));
-                    }
-                });
+        final ChaosLatencyMetadata newMeta = new ChaosLatencyMetadata(request.getDelayMs(), expiresAt, selector);
+
+        clusterService.submitStateUpdateTask("chaos_latency_update", new ClusterStateUpdateTask(Priority.NORMAL) {
+            @Override public ClusterState execute(ClusterState current) {
+                Metadata.Builder md = Metadata.builder(current.metadata()).putCustom(ChaosLatencyMetadata.NAME, newMeta);
+                return ClusterState.builder(current).metadata(md).build();
+            }
+            @Override public void onFailure(String source, Exception e) { listener.onFailure(e); }
+            @Override public void clusterStateProcessed(String s, ClusterState oldSt, ClusterState newSt) {
+                listener.onResponse(new StartChaosLatencyResponse(request.getDelayMs(), expiresAt));
+            }
+        });
     }
 }

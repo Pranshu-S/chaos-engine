@@ -33,7 +33,10 @@ public class LatencyTransportInterceptor implements TransportInterceptor {
             public <T extends TransportResponse> void sendRequest(
                     Transport.Connection connection, String action, TransportRequest request,
                     TransportRequestOptions options, TransportResponseHandler<T> handler) {
-                long delay = chaos.currentDelayIfActive(System.currentTimeMillis());
+                long delay = chaos.delayFor(action, connection.getNode(), System.currentTimeMillis());
+                if (log.isTraceEnabled()) {
+                    log.debug("CHAOS check action={} target={} delay={}", action, connection.getNode().getName(), delay);
+                }
                 if (delay <= 0) {
                     sender.sendRequest(connection, action, request, options, handler);
                     return;
@@ -44,8 +47,8 @@ public class LatencyTransportInterceptor implements TransportInterceptor {
                 }
                 threadPool.schedule(
                         () -> sender.sendRequest(connection, action, request, options, handler),
-                        TimeValue.timeValueMillis(delay),
-                        ThreadPool.Names.GENERIC
+                        org.opensearch.common.unit.TimeValue.timeValueMillis(delay),
+                        org.opensearch.threadpool.ThreadPool.Names.GENERIC
                 );
             }
         };
