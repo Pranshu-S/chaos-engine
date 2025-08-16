@@ -16,6 +16,8 @@ import org.opensearch.common.util.concurrent.ThreadContext;
 import org.opensearch.threadpool.ThreadPool;
 import org.opensearch.transport.TransportInterceptor;
 import org.opensearch.watcher.ResourceWatcherService;
+import org.opensearch.common.settings.Setting;
+import org.opensearch.common.settings.Settings;
 
 import java.util.Collection;
 import java.util.Collections;
@@ -24,8 +26,11 @@ import java.util.function.Supplier;
 
 public class ChaosPlugin extends Plugin implements ActionPlugin, NetworkPlugin {
 
-    private static final long LATENCY_MS = 250; // hard-coded for now
+    public static final Setting<Long> CHAOS_LATENCY_MS =
+            Setting.longSetting("chaos.latency_ms", 0L, 0L, Setting.Property.NodeScope);
+
     private volatile ThreadPool threadPool;
+    private volatile long latencyMs;
 
     @Override
     public Collection<Object> createComponents(
@@ -42,13 +47,22 @@ public class ChaosPlugin extends Plugin implements ActionPlugin, NetworkPlugin {
             Supplier<RepositoriesService> repositoriesServiceSupplier) {
 
         this.threadPool = threadPool;
+
+        Settings nodeSettings = environment.settings();
+        this.latencyMs = CHAOS_LATENCY_MS.get(nodeSettings);
+
         return Collections.emptyList();
+    }
+
+    @Override
+    public List<Setting<?>> getSettings() {
+        return List.of(CHAOS_LATENCY_MS);
     }
 
     @Override
     public List<TransportInterceptor> getTransportInterceptors(
             NamedWriteableRegistry namedWriteableRegistry,
             ThreadContext threadContext) {
-        return List.of(new LatencyTransportInterceptor(LATENCY_MS, this.threadPool));
+        return List.of(new LatencyTransportInterceptor(latencyMs, this.threadPool));
     }
 }
