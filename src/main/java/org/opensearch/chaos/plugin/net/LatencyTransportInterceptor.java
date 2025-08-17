@@ -7,8 +7,6 @@ import org.opensearch.core.transport.TransportResponse;
 import org.opensearch.transport.TransportResponseHandler;
 import org.opensearch.transport.Transport;
 import org.opensearch.threadpool.ThreadPool;
-import org.opensearch.common.unit.TimeValue;
-import org.opensearch.common.util.concurrent.ThreadContext;
 import org.opensearch.chaos.plugin.ChaosService;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -33,7 +31,17 @@ public class LatencyTransportInterceptor implements TransportInterceptor {
             public <T extends TransportResponse> void sendRequest(
                     Transport.Connection connection, String action, TransportRequest request,
                     TransportRequestOptions options, TransportResponseHandler<T> handler) {
-                long delay = chaos.delayFor(action, connection.getNode(), System.currentTimeMillis());
+                ChaosService.Decision d = chaos.decide(action, connection.getNode(), System.currentTimeMillis());
+                if (d.block) {
+                    handler.handleException(new org.opensearch.transport.TransportException("CHAOS: blocked by rule"));
+                    return;
+                }
+                if (d.drop) {
+                    // Best-effort: convert to error to avoid hanging callers (drop would hang)
+                    handler.handleException(new org.opensearch.transport.TransportException("CHAOS: dropped by rule"));
+                    return;
+                }
+                long delay = d.latencyMs;
                 if (log.isTraceEnabled()) {
                     log.debug("CHAOS check action={} target={} delay={}", action, connection.getNode().getName(), delay);
                 }

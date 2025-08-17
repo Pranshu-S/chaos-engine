@@ -1,75 +1,73 @@
-# OpenSearch Chaos Engine (beta-v1)
+# OpenSearch Chaos Engine — **Beta v2 (M1: Rules Engine)**
 
-A lightweight chaos plugin for OpenSearch 2.17.x that injects fixed latency into node-to-node transport traffic.
-Useful for quickly simulating slow networks during indexing, search, replication, and cluster operations.
+Status: Beta — cluster-state–backed rules, REST API, selectors, additive latency, best-effort force-stop.  
+OpenSearch: 2.17.x • License: Apache-2.0
 
-Status: 🟡 Beta v1 — runtime enable/disable via REST; stored in cluster state with TTL.
+## What’s new in **beta-v2**
 
-License: Apache-2.0
-
-### What’s new in beta-v1
-
-- ✅ REST API to start a cluster-wide latency window with a duration (TTL).
-
-- ✅ Cluster State metadata (chaos_latency) so the rule persists across restarts and auto-expires.
-
-- ✅ `/_chaos/state` endpoint for human-friendly status.
-
+- Cluster-state metadata (`chaos_rules`) to store multiple rules
+- REST API: create/list/get rules; best-effort `force_stop`
+- Selectors: target by direction (outbound/inbound/both), nodes (ids/names/roles/attributes), and actions (glob prefixes)
+- Composition: multiple latencies **add**; precedence **block > drop > latency** (block/drop placeholders for now)
+- Idempotent create: same payload → same rule id; TTL extended on re-POST
+---
 
 ### API Reference
 
-#### Start/Update latency window
-
-`POST /_chaos/latency`
-
-**Request**
-```json
-{
-  "delay_ms": 250,      
-  "duration_ms": 30000  
-}
-```
-**Response**
-```json
-{
-  "delay_ms": 250,
-  "expires_at": 1755355464306 
-}
-```
-Notes:
-- Calling this again overwrites the current window with a new delay/expiry.
-- If delay_ms is 0, the rule effectively disables itself immediately.
-
-#### Read current chaos state
-`GET /_chaos/state`
+#### Create a rule
+`POST /_chaos/rules`
 
 ```json
 {
-  "chaos_latency": {
-    "delay_ms": 250,
-    "expires_at": 1755355464306,
-    "active": true
-  }
+  "effect":   { "type": "latency", "delay_ms": 400 },
+  "selector": {
+    "direction": "outbound",              // optional: outbound|inbound|both
+    "nodes":   {                          // all optional; null ⇒ match all
+      "ids":   ["PSFMnNo..."],            // node ids
+      "names": ["node-2"],                // node names
+      "roles": ["data","ingest"],         // role names
+      "attributes": { "rack": "r1" }      // node.attr.foo
+    },
+    "actions": { "allow_globs": ["indices:data/read/*"] } // null ⇒ all actions
+  },
+  "duration_ms": 30000
 }
 ```
 
-#### (Debug) Inspect raw cluster-state metadata
+Sample Response:
+```
+{ "id": "a1b2c3d4e5f6", "expires_at": 1755363051670 }
+```
+- Idempotent: re-POST same body returns the same "id" and extends "expires_at".
 
-`GET /_cluster/state/metadata?filter_path=metadata.chaos_latency&pretty`
+### List rules
+`GET /_chaos/rules`
 
+### Get one
+`GET /_chaos/rules/{id}`
+
+### Best-effort force stop (local, ephemeral)
+`POST /_chaos/force_stop`
 ```json
-{
-  "metadata": {
-    "customs": {
-      "chaos_latency": {
-        "delay_ms": 250,
-        "expires_at": 1755355464306
-      }
-    }
-  }
-}
-
+{ "ids": ["a1b2c3d4e5f6", "deadbeef1234"] }
 ```
+
+- Immediately tells every node to suppress these rules locally (no cluster-state write).
+- Rules still exist in cluster-state; next state publish may re-apply unless you disable/delete (planned).
+
+### Selectors & Matching
+
+- direction: outbound|inbound|both (currently enforced on outbound)
+- nodes: any combination of ids / names / roles / attributes must match
+- actions: glob list matched against the full action (and base form without trailing "[...]" phase)
+- null/omitted selector fields ⇒ “match all” for that dimension
+
+### Persistence & Inspection
+
+- Stored in cluster-state under metadata.customs.chaos_rules
+- Inspect:
+  `GET /_cluster/state/metadata?filter_path=metadata.chaos_rules&pretty`
+
 
 ### SOP: Run with OpenSearch (single node, quick check)
 

@@ -4,8 +4,7 @@ import org.opensearch.chaos.plugin.net.LatencyTransportInterceptor;
 import org.opensearch.chaos.plugin.rest.RestGetChaosStateAction;
 import org.opensearch.chaos.plugin.rest.RestStartChaosLatencyAction;
 import org.opensearch.chaos.plugin.state.ChaosLatencyMetadata;
-import org.opensearch.chaos.plugin.transport.StartChaosLatencyAction;
-import org.opensearch.chaos.plugin.transport.TransportStartChaosLatencyAction;
+import org.opensearch.chaos.plugin.transport.*;
 import org.opensearch.client.Client;
 import org.opensearch.cluster.NamedDiff;
 import org.opensearch.cluster.metadata.IndexNameExpressionResolver;
@@ -57,17 +56,12 @@ public class ChaosPlugin extends Plugin implements ActionPlugin, NetworkPlugin {
             Environment environment,
             NodeEnvironment nodeEnvironment,
             NamedWriteableRegistry namedWriteableRegistry,
-            IndexNameExpressionResolver indexNameExpressionResolver,
-            Supplier<RepositoriesService> repositoriesServiceSupplier) {
+            org.opensearch.cluster.metadata.IndexNameExpressionResolver indexNameExpressionResolver,
+            java.util.function.Supplier<org.opensearch.repositories.RepositoriesService> repositoriesServiceSupplier) {
 
         this.threadPool = threadPool;
-
-        Settings nodeSettings = environment.settings();
-        this.latencyMs = CHAOS_LATENCY_MS.get(nodeSettings);
-        this.chaosService = new ChaosService(clusterService);
-        this.latencyInterceptor = new LatencyTransportInterceptor(this.chaosService, this.threadPool);
-
-        return Collections.emptyList();
+        this.chaosService = new ChaosService(clusterService);     // <-- build once here
+        return java.util.List.of(chaosService);                   // <-- bind for Guice injection
     }
 
     @Override
@@ -79,37 +73,61 @@ public class ChaosPlugin extends Plugin implements ActionPlugin, NetworkPlugin {
     @Override
     public java.util.List<NamedWriteableRegistry.Entry> getNamedWriteables() {
         return java.util.List.of(
-                // Custom reader
+                // NEW: Chaos rules list
                 new NamedWriteableRegistry.Entry(
-                        Metadata.Custom.class,
-                        ChaosLatencyMetadata.NAME,
-                        in -> new ChaosLatencyMetadata((org.opensearch.core.common.io.stream.StreamInput) in)
+                        org.opensearch.cluster.metadata.Metadata.Custom.class,
+                        org.opensearch.chaos.plugin.state.ChaosMetadata.NAME,
+                        in -> new org.opensearch.chaos.plugin.state.ChaosMetadata(
+                                (org.opensearch.core.common.io.stream.StreamInput) in)
                 ),
-                // Diff reader
                 new NamedWriteableRegistry.Entry(
-                        NamedDiff.class,
-                        ChaosLatencyMetadata.NAME,
-                        in -> ChaosLatencyMetadata.readDiffFrom((org.opensearch.core.common.io.stream.StreamInput) in)
+                        org.opensearch.cluster.NamedDiff.class,
+                        org.opensearch.chaos.plugin.state.ChaosMetadata.NAME,
+                        in -> org.opensearch.chaos.plugin.state.ChaosMetadata.readDiffFrom(
+                                (org.opensearch.core.common.io.stream.StreamInput) in)
+                ),
+
+                // OLD: single-latency custom (read/migrate if present)
+                new NamedWriteableRegistry.Entry(
+                        org.opensearch.cluster.metadata.Metadata.Custom.class,
+                        org.opensearch.chaos.plugin.state.ChaosLatencyMetadata.NAME,
+                        in -> new org.opensearch.chaos.plugin.state.ChaosLatencyMetadata(
+                                (org.opensearch.core.common.io.stream.StreamInput) in)
+                ),
+                new NamedWriteableRegistry.Entry(
+                        org.opensearch.cluster.NamedDiff.class,
+                        org.opensearch.chaos.plugin.state.ChaosLatencyMetadata.NAME,
+                        in -> org.opensearch.chaos.plugin.state.ChaosLatencyMetadata.readDiffFrom(
+                                (org.opensearch.core.common.io.stream.StreamInput) in)
                 )
         );
     }
 
+
     @Override
     public java.util.List<TransportInterceptor> getTransportInterceptors(
             NamedWriteableRegistry namedWriteableRegistry, ThreadContext threadContext) {
-        return java.util.List.of(this.latencyInterceptor);
+        return java.util.List.of(new LatencyTransportInterceptor(chaosService, threadPool));
     }
 
-    // actions
     @Override
-    public List<ActionHandler<? extends org.opensearch.action.ActionRequest, ? extends org.opensearch.core.action.ActionResponse>> getActions() {
-        return List.of(new ActionHandler<>(StartChaosLatencyAction.INSTANCE, TransportStartChaosLatencyAction.class));
+    public java.util.List<ActionHandler<?, ?>> getActions() {
+        return java.util.List.of(
+                new ActionHandler<>(org.opensearch.chaos.plugin.transport.StartChaosRuleAction.INSTANCE,
+                        org.opensearch.chaos.plugin.transport.TransportStartChaosRuleAction.class),
+                new ActionHandler<>(org.opensearch.chaos.plugin.transport.ForceStopRulesAction.INSTANCE,
+                        org.opensearch.chaos.plugin.transport.TransportForceStopRulesAction.class)
+        );
     }
 
     // REST
     @Override
     public List<RestHandler> getRestHandlers(Settings settings, RestController restController, ClusterSettings clusterSettings, IndexScopedSettings indexScopedSettings, SettingsFilter settingsFilter, IndexNameExpressionResolver indexNameExpressionResolver, Supplier<DiscoveryNodes> nodesInCluster) {
-        return List.of(new RestStartChaosLatencyAction(), new RestGetChaosStateAction());
+        return List.of(
+                new RestStartChaosLatencyAction(), new RestGetChaosStateAction(),
+                new org.opensearch.chaos.plugin.rest.RestCreateChaosRuleAction(),
+                new org.opensearch.chaos.plugin.rest.RestListChaosRulesAction(),
+                new org.opensearch.chaos.plugin.rest.RestForceStopChaosAction());
     }
 
 }
