@@ -17,7 +17,7 @@ import java.util.Objects;
 public class ChaosRule implements Writeable, ToXContentFragment {
 
     public enum Status { ENABLED, DISABLED }
-    public enum EffectType { LATENCY, DROP, BLOCK }
+    public enum EffectType { LATENCY, DROP, BLOCK, THROTTLE }
 
     public static final class LatencyEffect implements Writeable, ToXContentFragment {
         public final long delayMs;       // fixed

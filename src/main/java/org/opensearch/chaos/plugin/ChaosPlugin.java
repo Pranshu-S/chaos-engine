@@ -1,9 +1,13 @@
 package org.opensearch.chaos.plugin;
 
 import org.opensearch.chaos.plugin.net.LatencyTransportInterceptor;
+import org.opensearch.chaos.plugin.net.TracingTransportInterceptor;
 import org.opensearch.chaos.plugin.rest.RestGetChaosStateAction;
 import org.opensearch.chaos.plugin.rest.RestStartChaosLatencyAction;
 import org.opensearch.chaos.plugin.state.ChaosLatencyMetadata;
+import org.opensearch.chaos.plugin.trace.FetchTracesAction;
+import org.opensearch.chaos.plugin.trace.TracingService;
+import org.opensearch.chaos.plugin.trace.TransportFetchTracesAction;
 import org.opensearch.chaos.plugin.transport.*;
 import org.opensearch.client.Client;
 import org.opensearch.cluster.NamedDiff;
@@ -44,6 +48,8 @@ public class ChaosPlugin extends Plugin implements ActionPlugin, NetworkPlugin {
     private volatile long latencyMs;
     private volatile ChaosService chaosService;
     private TransportInterceptor latencyInterceptor;
+    private TracingService tracing;
+
 
     @Override
     public Collection<Object> createComponents(
@@ -61,7 +67,8 @@ public class ChaosPlugin extends Plugin implements ActionPlugin, NetworkPlugin {
 
         this.threadPool = threadPool;
         this.chaosService = new ChaosService(clusterService);     // <-- build once here
-        return java.util.List.of(chaosService);                   // <-- bind for Guice injection
+        this.tracing = new org.opensearch.chaos.plugin.trace.TracingService(clusterService);
+        return java.util.List.of(chaosService, tracing);                   // <-- bind for Guice injection
     }
 
     @Override
@@ -107,7 +114,10 @@ public class ChaosPlugin extends Plugin implements ActionPlugin, NetworkPlugin {
     @Override
     public java.util.List<TransportInterceptor> getTransportInterceptors(
             NamedWriteableRegistry namedWriteableRegistry, ThreadContext threadContext) {
-        return java.util.List.of(new LatencyTransportInterceptor(chaosService, threadPool));
+        return java.util.List.of(
+                new LatencyTransportInterceptor(chaosService, threadPool),
+                new TracingTransportInterceptor(threadPool, tracing)
+                );
     }
 
     @Override
@@ -116,7 +126,8 @@ public class ChaosPlugin extends Plugin implements ActionPlugin, NetworkPlugin {
                 new ActionHandler<>(org.opensearch.chaos.plugin.transport.StartChaosRuleAction.INSTANCE,
                         org.opensearch.chaos.plugin.transport.TransportStartChaosRuleAction.class),
                 new ActionHandler<>(org.opensearch.chaos.plugin.transport.ForceStopRulesAction.INSTANCE,
-                        org.opensearch.chaos.plugin.transport.TransportForceStopRulesAction.class)
+                        org.opensearch.chaos.plugin.transport.TransportForceStopRulesAction.class),
+                new ActionHandler<>(FetchTracesAction.INSTANCE, TransportFetchTracesAction.class)
         );
     }
 
@@ -127,7 +138,9 @@ public class ChaosPlugin extends Plugin implements ActionPlugin, NetworkPlugin {
                 new RestStartChaosLatencyAction(), new RestGetChaosStateAction(),
                 new org.opensearch.chaos.plugin.rest.RestCreateChaosRuleAction(),
                 new org.opensearch.chaos.plugin.rest.RestListChaosRulesAction(),
-                new org.opensearch.chaos.plugin.rest.RestForceStopChaosAction());
+                new org.opensearch.chaos.plugin.rest.RestForceStopChaosAction(),
+                new org.opensearch.chaos.plugin.rest.RestGetTraceSpansAction(),
+                new org.opensearch.chaos.plugin.rest.RestGetTraceSvgAction());
     }
 
 }
