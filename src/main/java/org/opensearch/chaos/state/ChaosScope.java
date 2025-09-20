@@ -1,0 +1,88 @@
+package org.opensearch.chaos.state;
+
+import org.opensearch.chaos.scope.ActionScope;
+import org.opensearch.chaos.scope.DirectionScope;
+import org.opensearch.chaos.scope.NodeScope;
+import org.opensearch.cluster.node.DiscoveryNode;
+import org.opensearch.core.common.io.stream.StreamInput;
+import org.opensearch.core.common.io.stream.StreamOutput;
+import org.opensearch.core.common.io.stream.Writeable;
+import org.opensearch.core.xcontent.ToXContentFragment;
+import org.opensearch.core.xcontent.XContentParser;
+import org.opensearch.core.xcontent.XContentParserUtils;
+
+import java.io.IOException;
+
+/**
+ * Base abstraction for chaos scopes that define where
+ * a chaos experiment should apply (nodes, actions, directions, etc).
+ */
+public abstract class ChaosScope implements Writeable, ToXContentFragment {
+
+    public enum ScopeType { DIRECTION, NODE, ACTION }
+
+    protected abstract void writeInner(StreamOutput out) throws IOException;
+
+    protected abstract ScopeType getChaosScopeType();
+
+    @Override
+    public void writeTo(StreamOutput out) throws IOException {
+        out.writeString(getChaosScopeType().name());
+        writeInner(out);
+    }
+
+    public static ChaosScope readFrom(StreamInput in) throws IOException {
+        ScopeType type = ScopeType.valueOf(in.readString());
+        switch (type) {
+            case DIRECTION:
+                return new DirectionScope(in);
+            case NODE:
+                return new NodeScope(in);
+            case ACTION:
+                return new ActionScope(in);
+            default:
+                throw new IllegalArgumentException("Unknown scope type: " + type);
+        }
+    }
+
+    /**
+     * Determines if this scope applies to the given request context.
+     *
+     * @param action The transport action name (e.g., "indices:data/write/bulk").
+     * @param node   The target node for the request.
+     * @return true if this scope matches the request, false otherwise.
+     */
+    public boolean matches(String action, DiscoveryNode node) {
+        return false;
+    }
+
+    public static ChaosScope parse(XContentParser parser) throws IOException {
+        XContentParserUtils.ensureExpectedToken(XContentParser.Token.START_OBJECT, parser.currentToken(), parser);
+
+        String typeName = null;
+        while (parser.nextToken() != XContentParser.Token.END_OBJECT) {
+            String field = parser.currentName();
+            parser.nextToken();
+            if ("type".equals(field)) {
+                typeName = parser.text();
+                break;
+            } else {
+                parser.skipChildren();
+            }
+        }
+
+        if (typeName == null) throw new IllegalArgumentException("[scope.type] is required");
+
+        ScopeType scopeType = ScopeType.valueOf(typeName.toUpperCase());
+        switch (scopeType) {
+            case DIRECTION:
+                return new DirectionScope(parser);
+            case NODE:
+                return new NodeScope(parser);
+            case ACTION:
+                return new ActionScope(parser);
+            default:
+                throw new IllegalArgumentException("Unknown experiment type: " + scopeType);
+        }
+    }
+}

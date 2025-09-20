@@ -7,11 +7,11 @@ apply plugin: 'opensearch.opensearchplugin'
 apply plugin: 'opensearch.yaml-rest-test'
 apply plugin: 'opensearch.pluginzip'
 
-def pluginName = 'rename'
-def pluginDescription = 'Custom plugin'
-def packagePath = 'org.example'
-def pathToPlugin = 'path.to.plugin'
-def pluginClassName = 'RenamePlugin'
+def pluginName = 'opensearch-chaos-engine'
+def pluginDescription = 'Plugin for chaos engineering at OpenSearch'
+def packagePath = 'org.opensearch'
+def pathToPlugin = 'chaos.plugin'
+def pluginClassName = 'ChaosPlugin'
 group = "RenameGroup"
 
 java {
@@ -68,7 +68,7 @@ validateNebulaPom.enabled = false
 
 buildscript {
     ext {
-        opensearch_version = System.getProperty("opensearch.version", "3.0.0-SNAPSHOT")
+        opensearch_version = System.getProperty("opensearch.version", "2.17.2-SNAPSHOT")
     }
 
     repositories {

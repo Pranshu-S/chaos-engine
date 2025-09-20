@@ -1,221 +1,328 @@
-# Template for creating OpenSearch Plugins
-This Repo is a GitHub Template repository ([Learn more about that](https://docs.github.com/articles/creating-a-repository-from-a-template/)).
-Using it would create a new repo that is the boilerplate code required for an [OpenSearch Plugin](https://opensearch.org/blog/technical-posts/2021/06/my-first-steps-in-opensearch-plugins/). 
-This plugin on its own would not add any functionality to OpenSearch, but it is still ready to be installed.
-It comes packaged with:
- - Integration tests of two types: Yaml and IntegTest.
- - Empty unit tests file
- - Notice and License files (Apache License, Version 2.0)
- - A `build.gradle` file supporting this template's current state.
+# Chaos Engine for OpenSearch
 
----
----
-1. [Create your plugin repo using this template](#create-your-plugin-repo-using-this-template)
-   - [Official plugins](#official-plugins)
-   - [Thirdparty plugins](#thirdparty-plugins)
-2. [Fix up the template to match your new plugin requirements](#fix-up-the-template-to-match-your-new-plugin-requirements)
-   - [Plugin Name](#plugin-name)
-   - [Plugin Path](#plugin-path)
-   - [Update the `build.gradle` file](#update-the-buildgradle-file)
-   - [Update the tests](#update-the-tests)
-   - [Running the tests](#running-the-tests)
-   - [Running testClusters with the plugin installed](#running-testclusters-with-the-plugin-installed)
-   - [Cleanup template code](#cleanup-template-code)
-   - [Editing the CI workflow](#Editing-the-CI-workflow)
-3. [License](#license)
-4. [Copyright](#copyright)
----
----
+A comprehensive chaos engineering plugin for OpenSearch that enables controlled fault injection to test system resilience and reliability.
 
-## Create your plugin repo using this template
-Click on "Use this Template"
+## Features
 
-![Use this Template](https://docs.github.com/assets/images/help/repository/use-this-template-button.png)
+- **Multiple Chaos Experiments**: Latency, errors, packet drops, memory pressure, CPU burn, response corruption
+- **Transport Tracing**: Capture and visualize node-to-node communication patterns
+- **Flexible Scoping**: Target specific nodes, actions, directions, or indices
+- **REST API Management**: Create, list, delete, and force-stop chaos rules
+- **Production Safety**: Circuit breakers and emergency stop mechanisms
+- **Cluster State Integration**: Distributed chaos rules and traces across all nodes
 
-Name the repository, and provide a description.
 
-Depending on the plugin relationship with the OpenSearch organization we currently recommend the following naming conventions and optional follow-up checks:
+## Table of Contents
 
-### Official plugins
+1. [Installation](#installation)
+2. [Chaos Experiments](#chaos-experiments)
+3. [Transport Tracing](#transport-tracing)
+4. [Scoping Rules](#scoping-rules)
+5. [API Reference](#api-reference)
+6. [Examples](#examples)
+7. [Safety Features](#safety-features)
 
-For the **official plugins** that live within the OpenSearch organization (i.e. they are included in [OpenSearch/plugins/](https://github.com/opensearch-project/OpenSearch/tree/main/plugins) or [OpenSearch/modules/](https://github.com/opensearch-project/OpenSearch/tree/main/modules) folder), and **which share the same release cycle as OpenSearch** itself:
+## Installation
 
-- Do not include the word `plugin` in the repo name (e.g. [job-scheduler](https://github.com/opensearch-project/job-scheduler))
-- Use lowercase repo names
-- Use spinal case for repo names (e.g. [job-scheduler](https://github.com/opensearch-project/job-scheduler))
-- Do not include the word `OpenSearch` or `OpenSearch Dashboards` in the repo name
-- Provide a meaningful description, e.g. `An OpenSearch Dashboards plugin to perform real-time and historical anomaly detection on OpenSearch data`.
+```bash
+# Build the plugin
+./gradlew build
 
-### Thirdparty plugins
+# Install on OpenSearch
+bin/opensearch-plugin install file:///path/to/chaos-engine.zip
 
-For the **3rd party plugins** that are maintained as independent projects in separate GitHub repositories **with their own release cycles** the recommended naming convention should follow the same rules as official plugins with some exceptions and few follow-up checks:
-
-- Inclusion of the words like `OpenSearch` or `OpenSearch Dashboard` (and in reasonable cases even `plugin`) are welcome because they can increase the chance of discoverability of the repository
-- Check the plugin versioning policy is documented and help users know which versions of the plugin are compatible and recommended for specific versions of OpenSearch 
-- Review [CONTRIBUTING.md](CONTRIBUTING.md) document which is by default tailored to the needs of Amazon Web Services developer teams. You might want to update or further customize specific parts related to:
-  - **Code of Conduct** (if you do not already have CoC policy then there are several options to start with, such as [Contributor Covenant](https://www.contributor-covenant.org/)),
-  - **Security Policy** (you should let users know how they can safely report security vulnerabilities),
-  - Check if you need explicit part about **Trademarks and Attributions** (if you use any registered or non-registered trademarks we recommend following applicable "trademark-use" documents provided by respective trademark owners)
-
-## Fix up the template to match your new plugin requirements
-
-This is the file tree structure of the source code, as you can see there are some things you will want to change.
-
-```
-`-- src
-    |-- main
-    |   `-- java
-    |       `-- org
-    |           `-- example
-    |               `-- path
-    |                   `-- to
-    |                       `-- plugin
-    |                           `-- RenamePlugin.java
-    |-- test
-    |   `-- java
-    |       `-- org
-    |           `-- example
-    |               `-- path
-    |                   `-- to
-    |                       `-- plugin
-    |                           |-- RenamePluginIT.java
-    |                           `-- RenameTests.java
-    `-- yamlRestTest
-        |-- java
-        |   `-- org
-        |       `-- example
-        |           `-- path
-        |               `-- to
-        |                   `-- plugin
-        |                       `-- RenameClientYamlTestSuiteIT.java
-        `-- resources
-            `-- rest-api-spec
-                `-- test
-                    `-- 10_basic.yml
-
+# Restart OpenSearch
 ```
 
-### Plugin Name
-Now that you have named the repo, you can change the plugin class `RenamePlugin.java` to have a meaningful name, keeping the `Plugin` suffix.
-Change `RenamePluginIT.java`, `RenameTests.java`, and `RenameClientYamlTestSuiteIT.java` accordingly, keeping the `PluginIT`, `Tests`, and `ClientYamlTestSuiteIT` suffixes.
+## Chaos Experiments
 
-### Plugin Path 
-You will need to change these paths in the source tree:
+### Latency Injection
+Introduces artificial delays into transport requests.
 
-1) Package Path
-    ```
-    `-- org
-        `-- example
-    ```
-    Let's call this our *package path*. In Java, package naming convention is to use a domain name in order to create a unique package name.
-    This is normally your organization's domain.
-
-2) Plugin Path
-    ```
-     `-- path
-         `-- to
-             `-- plugin
-    ```
-    Let's call this our *plugin path*, as the plugin class would be installed in OpenSearch under that path.
-    This can be an existing path in OpenSearch, or it can be a unique path for your plugin. We recommend changing it to something meaningful.
-
-3) Change all these path occurrences to match your chosen path and naming by following [this](#update-the-buildgradle-file) section
-
-### Update the `build.gradle` file
-
-Update the following section, using the new repository name and description, plugin class name, package and plugin paths:
-
-```
-def pluginName = 'rename'                // Can be the same as new repo name except including words `plugin` or `OpenSearch` is discouraged
-def pluginDescription = 'Custom plugin'  // Can be same as new repo description
-def packagePath = 'org.example'          // The package name for your plugin (convention is to use your organization's domain name)
-def pathToPlugin = 'path.to.plugin'      // The path you chose for the plugin
-def pluginClassName = 'RenamePlugin'     // The plugin class name
-```
-
-Next update the version of OpenSearch you want the plugin to be installed into. Change the following param:
-```
-    ext {
-        opensearch_version = "1.0.0-beta1" // <-- change this to the version your plugin requires
-    }
-```
-
-- Run `./gradlew preparePluginPathDirs` in the terminal
-- Move the java classes into the new directories (will require to edit the `package` name in the files as well)
-- Delete the old directories (the `org.example` directories)
-
-### Update the tests
-Notice that in the tests we are checking that the plugin was installed by sending a GET `/_cat/plugins` request to the cluster and expecting `rename` to be in the response.
-In order for the tests to pass you must change `rename` in `RenamePluginIT.java` and in `10_basic.yml` to be the `pluginName` you defined in the `build.gradle` file in the previous section.
-
-### Running the tests
-You may need to install OpenSearch and build a local artifact for the integration tests and build tools ([Learn more here](https://github.com/opensearch-project/opensearch-plugins/blob/main/BUILDING.md)):
-
-```
-~/OpenSearch (main)> git checkout 1.0.0-beta1 -b beta1-release
-~/OpenSearch (main)> ./gradlew publishToMavenLocal -Dbuild.version_qualifier=beta1 -Dbuild.snapshot=false
-```
-
-Now you can run all the tests like so:
-```
-./gradlew check
-```
-
-### Running testClusters with the plugin installed 
-```
-./gradlew run
-```
-
-Then you can see that your plugin has been installed by running: 
-```
-curl -XGET 'localhost:9200/_cat/plugins'
-```
-
-### Cleanup template code
-- You can now delete the unused paths - `path/to/plugin`.
-- Remove this from the `build.gradle`:
-
-```
-tasks.register("preparePluginPathDirs") {
-    mustRunAfter clean
-    doLast {
-        def newPath = pathToPlugin.replace(".", "/")
-        mkdir "src/main/java/$packagePath/$newPath"
-        mkdir "src/test/java/$packagePath/$newPath"
-        mkdir "src/yamlRestTest/java/$packagePath/$newPath"
-    }
+```json
+{
+  "type": "latency",
+  "delayMs": 500,
+  "jitterMs": 100,
+  "sample": 0.1,
+  "threadPoolName": "generic"
 }
 ```
 
-- Last but not least, add your own `README.md` instead of this one 
+### Error Injection
+Injects transport-level errors with configurable codes.
 
-### Editing the CI workflow
-You may want to edit the CI of your new repo.
-  
-In your new GitHub repo, head over to `.github/workflows/CI.yml`. This file describes the workflow for testing new push or pull-request actions on the repo.
-Currently, it is configured to build the plugin and run all the tests in it.
-
-You may need to alter the dependencies required by your new plugin.
-Also, the **OpenSearch version** in the `Build OpenSearch` and in the `Build and Run Tests` steps should match your plugins version in the `build.gradle` file.
-
-To view more complex CI examples you may want to checkout the workflows in official OpenSearch plugins, such as [anomaly-detection](https://github.com/opensearch-project/anomaly-detection/blob/main/.github/workflows/test_build_multi_platform.yml).
-
-## Your Plugin's License
-Source code files in this template contains the following header:
+```json
+{
+  "type": "error", 
+  "errorCode": 500,
+  "errorMessage": "Chaos induced error",
+  "errorRate": 0.05
+}
 ```
-/*
-* SPDX-License-Identifier: Apache-2.0
-*
-* The OpenSearch Contributors require contributions made to
-* this file be licensed under the Apache-2.0 license or a
-* compatible open source license.
-  */
+
+### Packet Drop
+Simulates network packet loss.
+
+```json
+{
+  "type": "packet_drop",
+  "dropRate": 0.1,
+  "dropRequests": true,
+  "dropResponses": false
+}
 ```
-This plugin template is indeed open-sourced while you might choose to use it to create a proprietary plugin.
-Be sure to update your plugin to meet any licensing requirements you may be subject to.
+
+### Memory Pressure
+Consumes heap memory to trigger GC pressure.
+
+```json
+{
+  "type": "memory_pressure",
+  "memoryToConsumeMB": 512,
+  "holdDurationMs": 30000
+}
+```
+
+### CPU Burn
+Consumes CPU cycles with configurable utilization.
+
+```json
+{
+  "type": "cpu_burn",
+  "cpuUtilization": 0.8,
+  "threadCount": 2,
+  "durationMs": 60000
+}
+```
+
+### Response Corruption
+Corrupts response data to test error handling.
+
+```json
+{
+  "type": "response_corruption",
+  "corruptionRate": 0.05,
+  "type": "random_bytes"
+}
+```
+
+## Transport Tracing
+
+Capture and visualize transport layer communication between cluster nodes.
+
+### Start Trace
+```bash
+curl -X POST "localhost:9200/_chaos/trace/start?name=my-trace&duration_ms=30000"
+```
+
+### List Traces
+```bash
+curl -X GET "localhost:9200/_chaos/trace/list"
+```
+
+### Get Trace Data
+```bash
+# JSON format
+curl -X GET "localhost:9200/_chaos/trace/{request_id}"
+
+# SVG visualization
+curl -X GET "localhost:9200/_chaos/trace/{request_id}/svg" > trace.svg
+```
+
+### Trace Features
+- **Single Active Trace**: Only one trace can run at a time
+- **Automatic Lifecycle**: Traces stop after duration and expire after 5 minutes
+- **Node Communication**: Captures all inter-node transport requests
+- **Visual Timeline**: SVG sequence diagrams showing communication flow
+- **Success/Error Tracking**: Records timing and failure information
+
+## Scoping Rules
+
+### Node Scope
+Target specific nodes by ID, name, role, or attributes.
+
+```json
+{
+  "type": "node",
+  "ids": ["node-1", "node-2"],
+  "names": ["data-node-*"],
+  "roles": ["data", "master"],
+  "attributes": {"zone": "us-west-1a"}
+}
+```
+
+### Action Scope
+Target specific transport actions using glob patterns.
+
+```json
+{
+  "type": "action",
+  "allow_globs": ["indices:data/write/*", "cluster:*"]
+}
+```
+
+### Direction Scope
+Target inbound or outbound traffic.
+
+```json
+{
+  "type": "direction",
+  "direction": "outbound"
+}
+```
+
+## API Reference
+
+### Create Chaos Rule
+```bash
+curl -X PUT "localhost:9200/_chaos/rules" -H "Content-Type: application/json" -d'
+{
+  "id": "latency-test-1",
+  "experiment": {
+    "type": "latency",
+    "delayMs": 1000
+  },
+  "scope": {
+    "type": "action", 
+    "allow_globs": ["indices:data/write/*"]
+  },
+  "endTimestamp": 1640995200000
+}'
+```
+
+### List Active Rules
+```bash
+curl -X GET "localhost:9200/_chaos/rules"
+```
+
+### Delete Specific Rule
+```bash
+curl -X DELETE "localhost:9200/_chaos/rules/{rule_id}"
+```
+
+### Force Stop All (Emergency)
+```bash
+curl -X POST "localhost:9200/_chaos/force_stop"
+```
+
+### Re-enable Chaos
+```bash
+curl -X POST "localhost:9200/_chaos/enable"
+```
+
+### Trace Management
+```bash
+# Start trace
+curl -X POST "localhost:9200/_chaos/trace/start?duration_ms=30000"
+
+# List all traces
+curl -X GET "localhost:9200/_chaos/trace/list"
+
+# Get trace data
+curl -X GET "localhost:9200/_chaos/trace/{request_id}"
+
+# Get SVG visualization
+curl -X GET "localhost:9200/_chaos/trace/{request_id}/svg"
+```
+
+
+
+## Examples
+
+### Test Index Write Resilience
+```bash
+curl -X PUT "localhost:9200/_chaos/rules" -H "Content-Type: application/json" -d'
+{
+  "id": "write-latency",
+  "experiment": {
+    "type": "latency",
+    "delayMs": 500,
+    "sample": 0.1
+  },
+  "scope": {
+    "type": "action",
+    "allow_globs": ["indices:data/write/bulk"]
+  }
+}'
+```
+
+### Trace Node Communication
+```bash
+# Start tracing
+TRACE_ID=$(curl -s -X POST "localhost:9200/_chaos/trace/start?name=comm-trace&duration_ms=20000" | jq -r '.request_id')
+
+# Generate some traffic
+curl -X PUT "localhost:9200/test/_doc/1" -H "Content-Type: application/json" -d'{"test": "data"}'
+curl -X GET "localhost:9200/test/_search"
+
+# Get trace visualization
+curl -X GET "localhost:9200/_chaos/trace/$TRACE_ID/svg" > communication.svg
+```
+
+### Simulate Network Partition
+```bash
+curl -X PUT "localhost:9200/_chaos/rules" -H "Content-Type: application/json" -d'
+{
+  "id": "network-partition",
+  "experiment": {
+    "type": "packet_drop",
+    "dropRate": 0.5
+  },
+  "scope": {
+    "type": "node",
+    "names": ["data-node-1"]
+  }
+}'
+```
+
+### Memory Pressure Test
+```bash
+curl -X PUT "localhost:9200/_chaos/rules" -H "Content-Type: application/json" -d'
+{
+  "id": "memory-stress",
+  "experiment": {
+    "type": "memory_pressure",
+    "memoryToConsumeMB": 1024,
+    "holdDurationMs": 60000
+  }
+}'
+```
+
+## Safety Features
+
+- **Force Stop**: Immediately disable all chaos experiments without cluster state updates
+- **Sampling**: Control experiment frequency with sample rates
+- **Time-based Expiry**: Automatic rule expiration
+- **Scoped Targeting**: Limit blast radius to specific components
+- **Emergency Recovery**: Re-enable chaos after force stop
+
+
+## Development
+
+### Running Tests
+```bash
+./gradlew check
+```
+
+### Running with Plugin Installed
+```bash
+./gradlew run
+```
+
+### Verify Installation
+```bash
+curl -X GET "localhost:9200/_cat/plugins"
+```
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development guidelines.
 
 ## License
+
 This code is licensed under the Apache 2.0 License. See [LICENSE.txt](LICENSE.txt).
 
 ## Copyright
+
 Copyright OpenSearch Contributors. See [NOTICE](NOTICE.txt) for details.

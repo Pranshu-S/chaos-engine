@@ -1,0 +1,163 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * The OpenSearch Contributors require contributions made to
+ * this file be licensed under the Apache-2.0 license or a
+ * compatible open source license.
+ */
+package org.opensearch.chaos.plugin;
+
+import org.opensearch.action.ActionRequest;
+import org.opensearch.chaos.net.ChaosTransportInterceptor;
+import org.opensearch.chaos.net.TraceTransportInterceptor;
+import org.opensearch.chaos.rest.*;
+import org.opensearch.chaos.service.ChaosService;
+import org.opensearch.chaos.service.TraceService;
+import org.opensearch.chaos.settings.ChaosSettings;
+import org.opensearch.chaos.state.ChaosMetadata;
+import org.opensearch.chaos.state.TraceMetadata;
+import org.opensearch.chaos.transport.DeleteChaosRuleAction;
+import org.opensearch.chaos.transport.PutChaosRuleAction;
+import org.opensearch.chaos.transport.TransportDeleteChaosRuleAction;
+import org.opensearch.chaos.transport.TransportPutChaosRuleAction;
+import org.opensearch.client.Client;
+import org.opensearch.cluster.metadata.IndexNameExpressionResolver;
+import org.opensearch.cluster.metadata.Metadata;
+import org.opensearch.cluster.node.DiscoveryNodes;
+import org.opensearch.cluster.service.ClusterService;
+import org.opensearch.common.settings.ClusterSettings;
+import org.opensearch.common.settings.IndexScopedSettings;
+import org.opensearch.common.settings.Setting;
+import org.opensearch.common.settings.Settings;
+import org.opensearch.common.settings.SettingsFilter;
+import org.opensearch.common.util.concurrent.ThreadContext;
+import org.opensearch.core.action.ActionResponse;
+import org.opensearch.core.common.io.stream.NamedWriteableRegistry;
+import org.opensearch.core.xcontent.NamedXContentRegistry;
+import org.opensearch.env.Environment;
+import org.opensearch.env.NodeEnvironment;
+import org.opensearch.plugins.ActionPlugin;
+import org.opensearch.plugins.NetworkPlugin;
+import org.opensearch.plugins.Plugin;
+import org.opensearch.repositories.RepositoriesService;
+import org.opensearch.rest.RestController;
+import org.opensearch.rest.RestHandler;
+import org.opensearch.script.ScriptService;
+import org.opensearch.threadpool.ThreadPool;
+import org.opensearch.transport.TransportInterceptor;
+import org.opensearch.watcher.ResourceWatcherService;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.function.Supplier;
+
+/**
+ * ChaosPlugin is an OpenSearch plugin that introduces controllable latency
+ * into the transport layer for chaos testing. It implements both
+ * {@link org.opensearch.plugins.ActionPlugin} and
+ * {@link org.opensearch.plugins.NetworkPlugin} to integrate with the
+ * cluster’s extensibility points:
+ *
+ * <ul>
+ *   <li><b>ActionPlugin</b> – provides custom transport actions and REST
+ *   endpoints to start, stop, and query chaos state, enabling users to
+ *   control chaos injection via standard OpenSearch APIs.</li>
+ *   <li><b>NetworkPlugin</b> – registers a {@link org.opensearch.transport.TransportInterceptor}
+ *   that wraps transport requests and applies artificial delays, thereby
+ *   simulating network latency in real cluster communications.</li>
+ * </ul>
+ *
+ * Together, these interfaces allow the plugin to expose user-facing APIs
+ * for managing chaos ChaosExperiment, while also injecting behavior directly
+ * into the node’s networking layer.
+ */
+public class ChaosPlugin extends Plugin implements ActionPlugin, NetworkPlugin {
+
+    private ChaosService chaosService;
+    private TraceService traceService;
+    private ThreadPool threadPool;
+
+
+    @Override
+    public Collection<Object> createComponents(
+            Client client,
+            ClusterService clusterService,
+            ThreadPool threadPool,
+            ResourceWatcherService resourceWatcherService,
+            ScriptService scriptService,
+            NamedXContentRegistry xContentRegistry,
+            Environment environment,
+            NodeEnvironment nodeEnvironment,
+            NamedWriteableRegistry namedWriteableRegistry,
+            IndexNameExpressionResolver indexNameExpressionResolver,
+            Supplier<RepositoriesService> repositoriesServiceSupplier) {
+
+        this.chaosService = new ChaosService(clusterService, client, threadPool);
+        this.traceService = new TraceService(clusterService, client, threadPool);
+        this.threadPool = threadPool;
+        return List.of(this.chaosService, this.traceService);
+    }
+
+    @Override
+    public List<Setting<?>> getSettings() {
+        return ChaosSettings.allSettings();
+    }
+
+    @Override
+    public java.util.List<NamedWriteableRegistry.Entry> getNamedWriteables() {
+        return java.util.List.of(
+                new NamedWriteableRegistry.Entry(
+                        Metadata.Custom.class,
+                        ChaosMetadata.NAME,
+                        ChaosMetadata::new
+                ),
+                new NamedWriteableRegistry.Entry(
+                        org.opensearch.cluster.NamedDiff.class,
+                        ChaosMetadata.NAME,
+                        ChaosMetadata::readDiffFrom
+                ),
+                new NamedWriteableRegistry.Entry(
+                        Metadata.Custom.class,
+                        TraceMetadata.NAME,
+                        TraceMetadata::new
+                ),
+                new NamedWriteableRegistry.Entry(
+                        org.opensearch.cluster.NamedDiff.class,
+                        TraceMetadata.NAME,
+                        TraceMetadata::readDiffFrom
+                )
+        );
+    }
+
+    @Override
+    public java.util.List<TransportInterceptor> getTransportInterceptors(
+            NamedWriteableRegistry namedWriteableRegistry, ThreadContext threadContext) {
+        return java.util.List.of(
+                new ChaosTransportInterceptor(chaosService, threadPool),
+                new TraceTransportInterceptor(traceService)
+        );
+    }
+
+    @Override
+    public List<ActionHandler<? extends ActionRequest, ? extends ActionResponse>> getActions() {
+        return List.of(
+                new ActionHandler<>(PutChaosRuleAction.INSTANCE, TransportPutChaosRuleAction.class),
+                new ActionHandler<>(DeleteChaosRuleAction.INSTANCE, TransportDeleteChaosRuleAction.class)
+        );
+    }
+
+    @Override
+    public List<RestHandler> getRestHandlers(Settings settings, RestController restController, ClusterSettings clusterSettings, IndexScopedSettings indexScopedSettings, SettingsFilter settingsFilter, IndexNameExpressionResolver indexNameExpressionResolver, Supplier<DiscoveryNodes> nodesInCluster) {
+        return List.of(
+                new RestPutChaosRuleAction(),
+                new RestListChaosRulesAction(),
+                new RestDeleteChaosRuleAction(),
+                new RestForceStopChaosAction(chaosService),
+                new RestEnableChaosAction(chaosService),
+                new RestStartTraceAction(traceService),
+                new RestListTracesAction(traceService),
+                new RestGetTraceAction(traceService),
+                new RestStopTraceAction(traceService)
+        );
+    }
+}

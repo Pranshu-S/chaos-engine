@@ -1,0 +1,119 @@
+package org.opensearch.chaos.state;
+
+import org.opensearch.chaos.experiments.CPUBurnInjection;
+import org.opensearch.chaos.experiments.LatencyInjection;
+import org.opensearch.chaos.experiments.PacketDropInjection;
+import org.opensearch.chaos.experiments.MemoryPressureInjection;
+import org.opensearch.chaos.experiments.ErrorInjection;
+
+import org.opensearch.core.common.io.stream.StreamInput;
+import org.opensearch.core.common.io.stream.StreamOutput;
+import org.opensearch.core.common.io.stream.Writeable;
+import org.opensearch.core.xcontent.ToXContentFragment;
+import org.opensearch.core.xcontent.XContentParser;
+import org.opensearch.core.xcontent.XContentParserUtils;
+import org.opensearch.threadpool.ThreadPool;
+import org.opensearch.transport.Transport;
+import org.opensearch.transport.TransportRequest;
+import org.opensearch.transport.TransportResponseHandler;
+import org.opensearch.transport.TransportRequestOptions;
+
+import java.io.IOException;
+
+
+/**
+ * {@code ChaosExperiment} represents a high-level chaos test definition
+ * that can be persisted in cluster state and exposed via REST APIs.
+ *
+ * <p>
+ * Each experiment describes a category of failure to be injected into
+ * the system, such as artificial latency, network partitions, or request
+ * drops. At present, only {@link ExperimentType#LATENCY} is implemented,
+ * but the model is extensible for additional experiment types.
+ * </p>
+ *
+ * <p>
+ * This class serves as the foundation for chaos experiments at the
+ * experiment level, complementing lower-level rule definitions such as
+ * {@code ChaosRule} for fine-grained targeting.
+ * </p>
+ */
+
+public abstract class ChaosExperiment implements Writeable, ToXContentFragment {
+
+    public enum ExperimentType {
+        LATENCY, ERROR, PACKET_DROP, MEMORY_PRESSURE, CPU_BURN, RESPONSE_CORRUPTION
+    }
+
+    protected abstract void writeInner(StreamOutput out) throws IOException;
+
+
+    protected abstract ExperimentType getExperimentType();
+
+    @Override
+    public void writeTo(StreamOutput out) throws IOException {
+        out.writeString(getExperimentType().name());
+        writeInner(out);
+    }
+
+    public static ChaosExperiment readFrom(StreamInput in) throws IOException {
+        ExperimentType type = ExperimentType.valueOf(in.readString());
+        switch (type) {
+            case LATENCY:
+                return new LatencyInjection(in);
+            case ERROR:
+                return new ErrorInjection(in);
+            case PACKET_DROP:
+                return new PacketDropInjection(in);
+            case MEMORY_PRESSURE:
+                return new MemoryPressureInjection(in);
+            case CPU_BURN:
+                return new CPUBurnInjection(in);
+            default:
+                throw new IllegalArgumentException("Unknown experiment type: " + type);
+        }
+    }
+
+    public static ChaosExperiment parse(XContentParser parser) throws IOException {
+        XContentParserUtils.ensureExpectedToken(XContentParser.Token.START_OBJECT, parser.currentToken(), parser);
+
+        String typeName = null;
+        while (parser.nextToken() != XContentParser.Token.END_OBJECT) {
+            String field = parser.currentName();
+            parser.nextToken();
+            if ("type".equals(field)) {
+                typeName = parser.text();
+                break;
+            } else {
+                parser.skipChildren();
+            }
+        }
+
+        if (typeName == null) throw new IllegalArgumentException("[experiment.type] is required");
+
+        ExperimentType experimentType = ExperimentType.valueOf(typeName.toUpperCase());
+        switch (experimentType) {
+            case LATENCY:
+                return new LatencyInjection(parser);
+            case ERROR:
+                return new ErrorInjection(parser);
+            case PACKET_DROP:
+                return new PacketDropInjection(parser);
+            case MEMORY_PRESSURE:
+                return new MemoryPressureInjection(parser);
+            case CPU_BURN:
+                return new CPUBurnInjection(parser);
+            default:
+                throw new IllegalArgumentException("Unknown experiment type: " + experimentType);
+        }
+    }
+
+    public abstract Runnable apply(Runnable proceed,
+                               String action,
+                               Transport.Connection connection,
+                               TransportRequest request,
+                               TransportRequestOptions options,
+                               TransportResponseHandler<?> handler,
+                               ThreadPool threadPool) throws Exception;
+}
+

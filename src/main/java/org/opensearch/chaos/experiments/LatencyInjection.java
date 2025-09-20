@@ -1,0 +1,135 @@
+package org.opensearch.chaos.experiments;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.opensearch.chaos.state.ChaosExperiment;
+import org.opensearch.core.common.io.stream.StreamInput;
+import org.opensearch.core.common.io.stream.StreamOutput;
+import org.opensearch.core.xcontent.XContentBuilder;
+import org.opensearch.core.xcontent.XContentParser;
+import org.opensearch.threadpool.ThreadPool;
+import org.opensearch.transport.Transport;
+import org.opensearch.transport.TransportRequest;
+import org.opensearch.transport.TransportRequestOptions;
+import org.opensearch.transport.TransportResponseHandler;
+
+import java.io.IOException;
+
+import static org.opensearch.common.unit.TimeValue.timeValueMillis;
+
+/**
+ * {@code LatencyInjection} represents a concrete chaos experiment
+ * that introduces artificial latency into the system.
+ *
+ * <p>
+ * This class extends {@link ChaosExperiment} and adds parameters
+ * specific to latency injection, such as a fixed delay, optional jitter,
+ * a sampling rate, and the target thread pool where the delay should be
+ * applied.
+ * </p>
+ *
+ * <h2>Example JSON Output</h2>
+ * <pre>
+ * {
+ *   "type": "latency",
+ *   "delay_ms": 500,
+ *   "jitter_ms": 100,
+ *   "sample": 0.5,
+ *   "thread_pool": "generic"
+ * }
+ * </pre>
+ */
+public class LatencyInjection extends ChaosExperiment {
+
+    private static final Logger log = LogManager.getLogger(LatencyInjection.class);
+    private long delayMs;
+    private Long jitterMs;
+    private Double sample;
+    private String threadPoolName;
+
+    public LatencyInjection(StreamInput in) throws IOException {
+        this.delayMs = in.readVLong();
+        this.jitterMs = in.readBoolean() ? in.readVLong() : null;
+        this.sample = in.readBoolean() ? in.readDouble() : null;
+        this.threadPoolName = in.readOptionalString();
+    }
+
+    public LatencyInjection(XContentParser parser) throws IOException {
+        while (parser.nextToken() != XContentParser.Token.END_OBJECT) {
+            String fieldName = parser.currentName();
+            parser.nextToken();
+            switch (fieldName) {
+                case "delayMs":
+                    this.delayMs = parser.longValue();
+                    break;
+                case "jitterMs":
+                    this.jitterMs = parser.longValue();
+                    break;
+                case "sample":
+                    this.sample = parser.doubleValue();
+                    break;
+                case "threadPoolName":
+                    this.threadPoolName = parser.text();
+                    break;
+                default:
+                    parser.skipChildren();
+            }
+        }
+    }
+
+    @Override
+    protected void writeInner(StreamOutput out) throws IOException {
+        out.writeVLong(delayMs);
+        out.writeOptionalVLong(jitterMs);
+        out.writeOptionalDouble(sample);
+        out.writeOptionalString(threadPoolName);
+    }
+
+
+
+    @Override
+    protected ExperimentType getExperimentType() {
+        return ExperimentType.LATENCY;
+    }
+
+    @Override
+    public Runnable apply(Runnable proceed,
+                      String action,
+                      Transport.Connection connection,
+                      TransportRequest request,
+                      TransportRequestOptions options,
+                      TransportResponseHandler<?> handler,
+                      ThreadPool threadPool) {
+        double randomSample = Math.random();
+        if (sample != null && randomSample > sample) {
+            log.debug("Skipping latency injection - sample {} > threshold {}", randomSample, sample);
+            return proceed;
+        }
+        
+        String pool = (threadPoolName != null) ? threadPoolName : ThreadPool.Names.GENERIC;
+        long jitter = (jitterMs != null && jitterMs > 0) ? (long) (Math.random() * jitterMs) : 0;
+        final long finalDelay = delayMs + jitter;
+
+        log.info("Applying latency injection: base={}ms, jitter={}ms, total={}ms, pool={}, action={}", 
+                delayMs, jitter, finalDelay, pool, action);
+        return () -> {
+            log.debug("Scheduling delayed execution for {}ms", finalDelay);
+            threadPool.schedule(
+                    proceed,
+                    timeValueMillis(finalDelay),
+                    pool
+            );
+        };
+    }
+
+    @Override
+    public XContentBuilder toXContent(XContentBuilder builder, Params params) throws IOException {
+        builder.field("type", ExperimentType.LATENCY.toString().toLowerCase());
+        builder.field("delay_ms", delayMs);
+        if (jitterMs != null) builder.field("jitter_ms", jitterMs);
+        if (sample != null) builder.field("sample", sample);
+        if (threadPoolName != null) builder.field("thread_pool", threadPoolName);
+        return builder;
+    }
+}
+

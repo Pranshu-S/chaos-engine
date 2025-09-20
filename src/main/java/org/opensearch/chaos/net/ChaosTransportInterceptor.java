@@ -1,0 +1,59 @@
+package org.opensearch.chaos.net;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.opensearch.chaos.service.ChaosService;
+import org.opensearch.core.transport.TransportResponse;
+import org.opensearch.threadpool.ThreadPool;
+import org.opensearch.transport.Transport;
+import org.opensearch.transport.TransportInterceptor;
+import org.opensearch.transport.TransportRequest;
+import org.opensearch.transport.TransportResponseHandler;
+import org.opensearch.transport.TransportRequestOptions;
+
+import java.util.Objects;
+
+public class ChaosTransportInterceptor implements TransportInterceptor {
+
+    private static final Logger log = LogManager.getLogger(ChaosTransportInterceptor.class);
+    private final ChaosService chaosService;
+    private final ThreadPool threadPool;
+
+    public ChaosTransportInterceptor(ChaosService chaosService, ThreadPool threadPool) {
+        this.chaosService = Objects.requireNonNull(chaosService);
+        this.threadPool = Objects.requireNonNull(threadPool);
+    }
+
+    @Override
+    public AsyncSender interceptSender(AsyncSender sender) {
+        return new AsyncSender() {
+            @Override
+            public <T extends TransportResponse> void sendRequest(
+                    Transport.Connection connection,
+                    String action,
+                    TransportRequest request,
+                    TransportRequestOptions options,
+                    TransportResponseHandler<T> handler) {
+
+                try {
+                    Runnable proceed = () -> sender.sendRequest(connection, action, request, options, handler);
+                    
+                    for (var rule : chaosService.getActiveRules()) {
+                        var scopes = rule.getActiveScopes();
+                        if (scopes != null && !scopes.isEmpty() &&
+                                scopes.stream().allMatch(s -> s.matches(action, connection.getNode()))) {
+                            proceed = rule.getExperiment().apply(proceed, action, connection, request, options, handler, threadPool);
+                            break;
+                        }
+                    }
+
+                    proceed.run();
+
+                } catch (Exception e) {
+                    handler.handleException(new org.opensearch.transport.TransportException("CHAOS: error", e));
+                }
+            }
+        };
+    }
+}
+
