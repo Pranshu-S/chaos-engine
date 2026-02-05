@@ -5,6 +5,8 @@ import org.opensearch.action.index.IndexResponse;
 import org.opensearch.chaos.experiments.ErrorInjection;
 import org.opensearch.chaos.experiments.LatencyInjection;
 import org.opensearch.chaos.scope.ActionScope;
+import org.opensearch.chaos.transport.DeleteChaosRuleAction;
+import org.opensearch.chaos.transport.DeleteChaosRuleRequest;
 import org.opensearch.client.Client;
 import org.opensearch.plugins.Plugin;
 import org.opensearch.test.OpenSearchIntegTestCase;
@@ -57,6 +59,7 @@ public class ChaosEngineIT extends OpenSearchIntegTestCase {
 
         assertTrue("Expected latency injection", duration >= 500);
         assertNotNull(response.getId());
+
 
     }
 

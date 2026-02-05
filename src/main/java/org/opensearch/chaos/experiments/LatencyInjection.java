@@ -47,6 +47,13 @@ public class LatencyInjection extends ChaosExperiment {
     private Double sample;
     private String threadPoolName;
 
+    public LatencyInjection(long delayMs, Long jitterMs, Double sample, String threadPoolName) {
+        this.delayMs = delayMs;
+        this.jitterMs = jitterMs;
+        this.sample = sample;
+        this.threadPoolName = threadPoolName;
+    }
+
     public LatencyInjection(StreamInput in) throws IOException {
         this.delayMs = in.readVLong();
         this.jitterMs = in.readBoolean() ? in.readVLong() : null;

@@ -24,6 +24,18 @@ public class NodeScope extends ChaosScope {
     private List<String> roles;
     private Map<String, String> attributes;
 
+    public NodeScope(List<String> ids, List<String> names, List<String> roles, Map<String, String> attributes) {
+        this.ids = ids;
+        this.names = names;
+        this.roles = roles;
+        this.attributes = attributes;
+    }
+
+    public static NodeScope forRoles(List<String> roles) {
+        return new NodeScope(null, null, roles, null);
+    }
+
+
     public NodeScope(StreamInput in) throws IOException {
         this.ids = in.readOptionalStringList();
         this.names = in.readOptionalStringList();

@@ -11,9 +11,6 @@ import org.opensearch.client.Client;
 import org.opensearch.common.settings.Settings;
 import org.opensearch.plugins.Plugin;
 import org.opensearch.test.OpenSearchIntegTestCase;
-import org.opensearch.core.xcontent.XContentParser;
-import org.opensearch.common.xcontent.XContentType;
-
 import org.opensearch.chaos.scope.NodeScope;
 
 import java.util.Collection;
@@ -68,13 +65,9 @@ public class LatencyIT extends OpenSearchIntegTestCase {
         long now = System.currentTimeMillis();
 
         LatencyInjection experiment = new LatencyInjection(500, null, null, null);
-
-        XContentParser parser = XContentType.JSON.xContent().createParser(
-                null, null, "{\"type\":\"action\",\"allow_globs\":[\"indices:data/write/*\"]}"
-        );
-        parser.nextToken();
-        ActionScope scope = new ActionScope(parser);
-
+        
+        ActionScope scope = new ActionScope(List.of("indices:data/write/*"));
+        
         client.execute(
                 PutChaosRuleAction.INSTANCE, new org.opensearch.chaos.transport.PutChaosRuleRequest(now, now, now + 60000, experiment, List.of(scope))
         ).get(10, TimeUnit.SECONDS);
@@ -103,11 +96,7 @@ public class LatencyIT extends OpenSearchIntegTestCase {
 
         LatencyInjection experiment = new LatencyInjection(500, 250L, null, null);
 
-        XContentParser parser = XContentType.JSON.xContent().createParser(
-                null, null, "{\"type\":\"action\",\"allow_globs\":[\"indices:data/write/*\"]}"
-        );
-        parser.nextToken();
-        ActionScope scope = new ActionScope(parser);
+        ActionScope scope = new ActionScope(List.of("indices:data/write/*"));
 
         client.execute(
                 PutChaosRuleAction.INSTANCE, new org.opensearch.chaos.transport.PutChaosRuleRequest(now, now, now + 60000, experiment, List.of(scope))
@@ -133,11 +122,7 @@ public class LatencyIT extends OpenSearchIntegTestCase {
 
         LatencyInjection experiment = new LatencyInjection(500, null, 1.0, null);
 
-        XContentParser parser = XContentType.JSON.xContent().createParser(
-                null, null, "{\"type\":\"action\",\"allow_globs\":[\"indices:data/write/*\"]}"
-        );
-        parser.nextToken();
-        ActionScope scope = new ActionScope(parser);
+        ActionScope scope = new ActionScope(List.of("indices:data/write/*"));
 
         client.execute(
                 PutChaosRuleAction.INSTANCE, new org.opensearch.chaos.transport.PutChaosRuleRequest(now, now, now + 60000, experiment, List.of(scope))
@@ -165,13 +150,9 @@ public class LatencyIT extends OpenSearchIntegTestCase {
         long now = System.currentTimeMillis();
 
         LatencyInjection experiment = new LatencyInjection(500, null, null, null);
-
-        XContentParser parser = XContentType.JSON.xContent().createParser(
-                null, null, "{\"type\":\"node\",\"roles\":[\"data\"]}"
-        );
-        parser.nextToken();
-        NodeScope scope = new NodeScope(parser);
-
+        
+        NodeScope scope = NodeScope.forRoles(List.of("data"));
+        
         client.execute(
                 PutChaosRuleAction.INSTANCE, new org.opensearch.chaos.transport.PutChaosRuleRequest(now, now, now + 60000, experiment, List.of(scope))
         ).get(10, TimeUnit.SECONDS);
