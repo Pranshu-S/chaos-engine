@@ -87,15 +87,15 @@ public class NodeScope extends ChaosScope {
 
     @Override
     public boolean matches(String action, DiscoveryNode node) {
-        if (!ids.isEmpty() && !ids.contains(node.getId())) return false;
-        if (!names.isEmpty() && !names.contains(node.getName())) return false;
-        if (!roles.isEmpty()) {
+        if (ids != null && !ids.isEmpty() && !ids.contains(node.getId())) return false;
+        if (names != null && !names.isEmpty() && !names.contains(node.getName())) return false;
+        if (roles != null && !roles.isEmpty()) {
             var roleNames = node.getRoles().stream().map(DiscoveryNodeRole::roleName).collect(Collectors.toSet());
             if (!roleNames.containsAll(roles)) {
                 return false;
             }
         }
-        if (!attributes.isEmpty()) {
+        if (attributes != null && !attributes.isEmpty()) {
             for (var e : attributes.entrySet()) {
                 String v = node.getAttributes().get(e.getKey());
                 if (v == null || !v.equals(e.getValue())) {

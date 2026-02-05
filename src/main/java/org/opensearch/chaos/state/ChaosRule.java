@@ -32,7 +32,9 @@ public class ChaosRule implements Writeable, ToXContentFragment {
     public long getEndTimestamp() {
         return endTimestamp;
     }
-
+    public long getStartTimestamp() {
+        return startTimestamp;
+    }
     public List<ChaosScope> getActiveScopes() {
         if (!isActive()) {
             return List.of();
@@ -47,6 +49,10 @@ public class ChaosRule implements Writeable, ToXContentFragment {
 
     public ChaosExperiment getExperiment() {
         return experiment;
+    }
+
+    public List<ChaosScope> getScopes() {
+        return scopes;
     }
 
     public ChaosRule(String id, long createdTimestamp, long startTimestamp, long endTimestamp, ChaosExperiment experiment, List<ChaosScope> scopes) {

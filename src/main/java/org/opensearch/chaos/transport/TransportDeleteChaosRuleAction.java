@@ -55,25 +55,39 @@ public class TransportDeleteChaosRuleAction extends TransportClusterManagerNodeA
                                            ActionListener<DeleteChaosRuleResponse> listener) {
         
         ChaosMetadata currentMetadata = ChaosMetadata.get(clusterState);
+//        if (currentMetadata == null || currentMetadata.getRules().stream()
+//                .noneMatch(rule -> rule.getId().equals(request.getRuleId()))) {
+//            listener.onResponse(new DeleteChaosRuleResponse(false, request.getRuleId()));
+//            return;
+//        }
         if (currentMetadata == null || currentMetadata.getRules().stream()
                 .noneMatch(rule -> rule.getId().equals(request.getRuleId()))) {
-            listener.onResponse(new DeleteChaosRuleResponse(false, request.getRuleId()));
+            listener.onResponse(new DeleteChaosRuleResponse(true, request.getRuleId()));
             return;
         }
+
 
         log.info("Deleting chaos rule: {}", request.getRuleId());
         clusterService.submitStateUpdateTask("chaos_rule_delete",
             new ClusterStateUpdateTask(Priority.NORMAL) {
-
                 @Override
                 public ClusterState execute(ClusterState current) {
                     ChaosMetadata meta = ChaosMetadata.get(current);
-                    ChaosMetadata newMetadata = meta.removeRule(request.getRuleId());
+                    var rule = meta.getRules().stream()
+                        .filter(r -> r.getId().equals(request.getRuleId()))
+                        .findFirst()
+                        .orElse(null);
 
+                    if (rule != null && rule.isActive()) {
+                        return current;
+                    }
+
+                    ChaosMetadata newMetadata = meta.removeRule(request.getRuleId());
                     Metadata.Builder md = Metadata.builder(current.metadata())
                             .putCustom(ChaosMetadata.NAME, newMetadata);
                     return ClusterState.builder(current).metadata(md).build();
                 }
+
 
                 @Override
                 public void onFailure(String source, Exception e) {
@@ -82,7 +96,8 @@ public class TransportDeleteChaosRuleAction extends TransportClusterManagerNodeA
 
                 @Override
                 public void clusterStateProcessed(String source, ClusterState oldState, ClusterState newState) {
-                    listener.onResponse(new DeleteChaosRuleResponse(true, request.getRuleId()));
+                    boolean deleted = oldState != newState;
+                    listener.onResponse(new DeleteChaosRuleResponse(deleted, request.getRuleId()));
                 }
             }
         );

@@ -87,7 +87,7 @@ public class LatencyIT extends OpenSearchIntegTestCase {
         for (int i = 0; i < 5; i++) {
             long start = System.currentTimeMillis();
             client.prepareIndex("test-index").setSource("field", "value").get();
-            assertTrue("Expected latency injection due to jitter", System.currentTimeMillis() - start >= 250);
+            assertTrue("Expected latency injection due to jitter", System.currentTimeMillis() - start >= 500);
         }
     }
 
