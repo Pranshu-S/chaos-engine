@@ -7,8 +7,7 @@ import org.opensearch.chaos.transport.*;
 import org.opensearch.client.Client;
 import org.opensearch.plugins.Plugin;
 import org.opensearch.test.OpenSearchIntegTestCase;
-import org.opensearch.core.xcontent.XContentParser;
-import org.opensearch.common.xcontent.XContentType;
+
 
 import java.util.Collection;
 import java.util.Collections;
@@ -30,23 +29,17 @@ public class SchedulingRuleIT extends OpenSearchIntegTestCase {
         assertAcked(prepareCreate("test-index"));
         ensureGreen();
 
-        XContentParser parser = XContentType.JSON.xContent().createParser(
-                null, null, "{\"type\":\"latency\",\"delayMs\":500}"
-        );
-        parser.nextToken();
-        LatencyInjection latency = new LatencyInjection(parser);
-        parser = XContentType.JSON.xContent().createParser(
-                null, null, "{\"type\":\"action\",\"allow_globs\":[\"indices:data/write/*\"]}"
-        );
-        parser.nextToken();
-        ActionScope actionScope = new ActionScope(parser);
+        LatencyInjection latency = new LatencyInjection(500L, null, null, null);
+        ActionScope actionScope = new ActionScope(List.of("indices:data/write/*"));
 
-        long now = System.currentTimeMillis();
+        long ruleCreationTime = System.currentTimeMillis();
+        long ruleStartTime = ruleCreationTime + TimeUnit.SECONDS.toMillis(2);
+        long ruleEndTime = ruleCreationTime + TimeUnit.SECONDS.toMillis(15);
 
         PutChaosRuleRequest request = new PutChaosRuleRequest(
-                now,
-                now + TimeUnit.SECONDS.toMillis(2),
-                now + TimeUnit.SECONDS.toMillis(15),
+                ruleCreationTime,
+                ruleStartTime,
+                ruleEndTime,
                 latency,
                 List.of(actionScope)
         );

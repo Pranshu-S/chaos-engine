@@ -9,8 +9,7 @@ import org.opensearch.client.Client;
 import org.opensearch.core.index.Index;
 import org.opensearch.plugins.Plugin;
 import org.opensearch.test.OpenSearchIntegTestCase;
-import org.opensearch.core.xcontent.XContentParser;
-import org.opensearch.common.xcontent.XContentType;
+
 
 import java.util.Collection;
 import java.util.Collections;
@@ -32,24 +31,16 @@ public class DeleteRulesIT extends OpenSearchIntegTestCase {
         assertAcked(prepareCreate("test-index"));
         ensureGreen();
 
-        XContentParser parser = XContentType.JSON.xContent().createParser(
-                null, null, "{\"type\":\"latency\",\"delayMs\":5000}"
-        );
-        parser.nextToken();
-        LatencyInjection latency = new LatencyInjection(parser);
+        LatencyInjection latency = new LatencyInjection(5000L, null, null, null);
+        ActionScope scope = new ActionScope(List.of("indices:data/write/index"));
 
-        parser = XContentType.JSON.xContent().createParser(
-                null, null, "{\"type\":\"action\",\"allow_globs\":[\"indices:data/write/index\"]}"
-        );
-        parser.nextToken();
-        ActionScope scope = new ActionScope(parser);
-
-        long now = System.currentTimeMillis();
+        long ruleStartTime = System.currentTimeMillis();
+        long ruleEndTime = ruleStartTime + TimeUnit.MINUTES.toMillis(10);
 
         PutChaosRuleRequest request = new PutChaosRuleRequest(
-                now,
-                now,
-                now + TimeUnit.MINUTES.toMillis(10),
+                ruleStartTime,
+                ruleStartTime,
+                ruleEndTime,
                 latency,
                 List.of(scope)
         );

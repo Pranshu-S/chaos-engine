@@ -7,8 +7,7 @@ import org.opensearch.chaos.transport.*;
 import org.opensearch.client.Client;
 import org.opensearch.plugins.Plugin;
 import org.opensearch.test.OpenSearchIntegTestCase;
-import org.opensearch.core.xcontent.XContentParser;
-import org.opensearch.common.xcontent.XContentType;
+
 
 import java.util.Collection;
 import java.util.Collections;
@@ -29,24 +28,16 @@ public class PutRuleIT extends OpenSearchIntegTestCase {
         assertAcked(prepareCreate("test-index"));
         ensureGreen();
 
-        XContentParser parser = XContentType.JSON.xContent().createParser(
-                null, null, "{\"type\":\"latency\",\"delayMs\":5000}"
-        );
-        parser.nextToken();
-        LatencyInjection experiment = new LatencyInjection(parser);
+        LatencyInjection experiment = new LatencyInjection(5000L, null, null, null);
+        ActionScope scope = new ActionScope(List.of("indices:data/write/index"));
 
-        parser = XContentType.JSON.xContent().createParser(
-                null, null, "{\"type\":\"action\",\"allow_globs\":[\"indices:data/write/index\"]}"
-        );
-        parser.nextToken();
-        ActionScope scope = new ActionScope(parser);
-
-        long now = System.currentTimeMillis();
+        long ruleStartTime = System.currentTimeMillis();
+        long ruleEndTime = ruleStartTime + TimeUnit.MINUTES.toMillis(10);
 
         PutChaosRuleRequest request = new PutChaosRuleRequest(
-                now,
-                now,
-                now + TimeUnit.MINUTES.toMillis(10),
+                ruleStartTime,
+                ruleStartTime,
+                ruleEndTime,
                 experiment,
                 List.of(scope)
         );
@@ -55,7 +46,7 @@ public class PutRuleIT extends OpenSearchIntegTestCase {
         PutChaosRuleResponse response = client.execute(PutChaosRuleAction.INSTANCE, request).get();
         assertNotNull("PutChaosRuleResponse should not be null", response);
 
-        String ruleId = String.valueOf(now);
+        String ruleId = String.valueOf(ruleStartTime);
         DeleteChaosRuleRequest deleteRequest = new DeleteChaosRuleRequest(ruleId);
         client.execute(DeleteChaosRuleAction.INSTANCE, deleteRequest).get();
     }

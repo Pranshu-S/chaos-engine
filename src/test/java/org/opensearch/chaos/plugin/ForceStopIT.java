@@ -31,24 +31,17 @@ public class ForceStopIT extends OpenSearchIntegTestCase {
         assertAcked(prepareCreate("test-index"));
         ensureGreen();
 
-        XContentParser parser = XContentType.JSON.xContent().createParser(
-                null, null, "{\"type\":\"latency\",\"delayMs\":5000}"
-        );
-        parser.nextToken();
-        LatencyInjection experiment = new LatencyInjection(parser);
+        LatencyInjection experiment = new LatencyInjection(500, null, null, null);
 
-        parser = XContentType.JSON.xContent().createParser(
-                null, null, "{\"type\":\"action\",\"allow_globs\":[\"indices:data/write/index\"]}"
-        );
-        parser.nextToken();
-        ActionScope scope = new ActionScope(parser);
+        ActionScope scope = new ActionScope(List.of("indices:data/write/*"));
 
-        long now = System.currentTimeMillis();
+        long ruleStartTime = System.currentTimeMillis();
+        long ruleEndTime = ruleStartTime + TimeUnit.MINUTES.toMillis(10);
 
         PutChaosRuleRequest request = new PutChaosRuleRequest(
-                now,
-                now,
-                now + TimeUnit.MINUTES.toMillis(10),
+                ruleStartTime,
+                ruleStartTime,
+                ruleEndTime,
                 experiment,
                 List.of(scope)
         );

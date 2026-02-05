@@ -8,8 +8,7 @@ import org.opensearch.chaos.transport.*;
 import org.opensearch.client.Client;
 import org.opensearch.plugins.Plugin;
 import org.opensearch.test.OpenSearchIntegTestCase;
-import org.opensearch.core.xcontent.XContentParser;
-import org.opensearch.common.xcontent.XContentType;
+
 
 import java.util.Collection;
 import java.util.Collections;
@@ -30,25 +29,17 @@ public class DeleteOngoingActiveIT extends OpenSearchIntegTestCase {
         assertAcked(prepareCreate("test-index"));
         ensureGreen();
 
-        XContentParser parser = XContentType.JSON.xContent().createParser(
-                null, null, "{\"type\":\"latency\",\"delayMs\":5000}"
-        );
-        parser.nextToken();
-        LatencyInjection latency = new LatencyInjection(parser);
-        parser = XContentType.JSON.xContent().createParser(
-                null, null, "{\"type\":\"action\",\"allow_globs\":[\"indices:data/write/index\"]}"
-        );
-        parser.nextToken();
-        ActionScope actionScope = new ActionScope(parser);
+        LatencyInjection latency = new LatencyInjection(5000L, null, null, null);
+        ActionScope actionScope = new ActionScope(List.of("indices:data/write/index"));
 
         Client client = client();
-        long now = System.currentTimeMillis();
-        long start = now + TimeUnit.SECONDS.toMillis(2);
-        long end = now + TimeUnit.SECONDS.toMillis(10);
+        long ruleCreationTime = System.currentTimeMillis();
+        long ruleStartTime = ruleCreationTime + TimeUnit.SECONDS.toMillis(2);
+        long ruleEndTime = ruleCreationTime + TimeUnit.SECONDS.toMillis(10);
         PutChaosRuleRequest request = new PutChaosRuleRequest(
-                now,
-                start,
-                end,
+                ruleCreationTime,
+                ruleStartTime,
+                ruleEndTime,
                 latency,
                 List.of(actionScope)
         );
