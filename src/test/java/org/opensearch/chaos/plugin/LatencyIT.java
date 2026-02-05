@@ -4,8 +4,11 @@ import com.carrotsearch.randomizedtesting.annotations.ThreadLeakScope;
 import org.opensearch.action.index.IndexResponse;
 import org.opensearch.chaos.experiments.LatencyInjection;
 import org.opensearch.chaos.scope.ActionScope;
+import org.opensearch.chaos.transport.DeleteChaosRuleAction;
+import org.opensearch.chaos.transport.DeleteChaosRuleRequest;
 import org.opensearch.chaos.transport.PutChaosRuleAction;
 import org.opensearch.client.Client;
+import org.opensearch.common.settings.Settings;
 import org.opensearch.plugins.Plugin;
 import org.opensearch.test.OpenSearchIntegTestCase;
 import org.opensearch.core.xcontent.XContentParser;
@@ -21,8 +24,24 @@ import java.util.concurrent.TimeUnit;
 import static org.opensearch.test.hamcrest.OpenSearchAssertions.assertAcked;
 
 @ThreadLeakScope(ThreadLeakScope.Scope.NONE)
-@OpenSearchIntegTestCase.ClusterScope(scope = OpenSearchIntegTestCase.Scope.SUITE, numDataNodes = 2)
+@OpenSearchIntegTestCase.ClusterScope(scope = OpenSearchIntegTestCase.Scope.SUITE, numDataNodes = 5)
 public class LatencyIT extends OpenSearchIntegTestCase {
+    @Override
+    protected Settings nodeSettings(int nodeOrdinal) {
+        if (nodeOrdinal < 3) {
+            // First 3 nodes: cluster_manager only
+            return Settings.builder()
+                    .put(super.nodeSettings(nodeOrdinal))
+                    .put("node.roles", "cluster_manager")
+                    .build();
+        } else {
+            // Last 2 nodes: data only
+            return Settings.builder()
+                    .put(super.nodeSettings(nodeOrdinal))
+                    .put("node.roles", "data")
+                    .build();
+        }
+    }
     @Override
     protected Collection<Class<? extends Plugin>> nodePlugins() {
         return Collections.singletonList(ChaosPlugin.class);
@@ -58,6 +77,9 @@ public class LatencyIT extends OpenSearchIntegTestCase {
 
         assertTrue("Expected latency injection", duration>=500);
         assertNotNull(response.getId());
+
+        client.execute(DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(response.getId())).get();
+        ensureGreen();
     }
 
     public void testLatencyJitter() throws Exception {
