@@ -6,6 +6,7 @@ import org.opensearch.chaos.experiments.LatencyInjection;
 import org.opensearch.chaos.scope.ActionScope;
 import org.opensearch.chaos.transport.*;
 import org.opensearch.client.Client;
+import org.opensearch.common.settings.Settings;
 import org.opensearch.core.index.Index;
 import org.opensearch.plugins.Plugin;
 import org.opensearch.test.OpenSearchIntegTestCase;
@@ -18,15 +19,44 @@ import java.util.concurrent.TimeUnit;
 
 import static org.opensearch.test.hamcrest.OpenSearchAssertions.assertAcked;
 
+/**
+ * Integration tests for deleting chaos rules.
+ * Tests that active chaos experiments are properly removed and deactivated.
+ */
 @ThreadLeakScope(ThreadLeakScope.Scope.NONE)
-@OpenSearchIntegTestCase.ClusterScope(scope = OpenSearchIntegTestCase.Scope.SUITE, numDataNodes = 2)
+@OpenSearchIntegTestCase.ClusterScope(scope = OpenSearchIntegTestCase.Scope.SUITE, numDataNodes = 5)
 
 public class DeleteRulesIT extends OpenSearchIntegTestCase {
+    /**
+     * Configures node roles for the test cluster.
+     * First 3 nodes are cluster_manager only, last 2 are data only.
+     */
+    @Override
+    protected Settings nodeSettings(int nodeOrdinal) {
+        if (nodeOrdinal < 3) {
+            // First 3 nodes: cluster_manager only
+            return Settings.builder()
+                    .put(super.nodeSettings(nodeOrdinal))
+                    .put("node.roles", "cluster_manager")
+                    .build();
+        } else {
+            // Last 2 nodes: data only
+            return Settings.builder()
+                    .put(super.nodeSettings(nodeOrdinal))
+                    .put("node.roles", "data")
+                    .build();
+        }
+    }
     @Override
     protected Collection<Class<? extends Plugin>> nodePlugins() {
         return Collections.singleton(ChaosPlugin.class);
     }
 
+    /**
+     * Tests deleting an active chaos rule.
+     * Verifies that after deletion, the chaos experiment is immediately deactivated
+     * and requests proceed without the injected behavior.
+     */
     public void testDeleteRules() throws Exception {
         assertAcked(prepareCreate("test-index"));
         ensureGreen();

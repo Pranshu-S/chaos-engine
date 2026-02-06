@@ -20,6 +20,10 @@ import java.util.concurrent.TimeUnit;
 
 import static org.opensearch.test.hamcrest.OpenSearchAssertions.assertAcked;
 
+/**
+ * Integration tests for error injection functionality in the Chaos Engine.
+ * Tests basic error injection, sampling, and node-targeted scenarios.
+ */
 @ThreadLeakScope(ThreadLeakScope.Scope.NONE)
 @OpenSearchIntegTestCase.ClusterScope(scope = OpenSearchIntegTestCase.Scope.SUITE, numDataNodes = 5)
 public class ErrorInjectionIT extends OpenSearchIntegTestCase {
@@ -49,6 +53,9 @@ public class ErrorInjectionIT extends OpenSearchIntegTestCase {
         return Collections.singleton(ChaosPlugin.class);
     }
 
+    /**
+     * Tests basic error injection functionality targeted for ActionScope.
+     */
     public void testErrorInjection() throws Exception {
         assertAcked(prepareCreate("test-index"));
         ensureGreen();
@@ -72,6 +79,9 @@ public class ErrorInjectionIT extends OpenSearchIntegTestCase {
         }
     }
 
+    /**
+     * Tests sampling parameter - each request has a probabilistic chance (error rate) of failing.
+     */
     public void testErrorInjectionSampling() throws Exception {
         assertAcked(prepareCreate("test-index"));
         ensureGreen();
@@ -101,6 +111,9 @@ public class ErrorInjectionIT extends OpenSearchIntegTestCase {
 
     }
 
+    /**
+     * Tests error injection scoped to specific nodes by role (data nodes only).
+     */
     public void testErrorInjectionTargeted() throws Exception {
         assertAcked(prepareCreate("test-index"));
         ensureGreen();
