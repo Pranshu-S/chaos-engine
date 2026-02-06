@@ -7,6 +7,7 @@ import org.opensearch.chaos.experiments.LatencyInjection;
 import org.opensearch.chaos.scope.ActionScope;
 import org.opensearch.chaos.scope.NodeScope;
 import org.opensearch.client.Client;
+import org.opensearch.common.settings.Settings;
 import org.opensearch.plugins.Plugin;
 import org.opensearch.test.OpenSearchIntegTestCase;
 import org.opensearch.core.xcontent.XContentParser;
@@ -22,6 +23,27 @@ import static org.opensearch.test.hamcrest.OpenSearchAssertions.assertAcked;
 @ThreadLeakScope(ThreadLeakScope.Scope.NONE)
 @OpenSearchIntegTestCase.ClusterScope(scope = OpenSearchIntegTestCase.Scope.SUITE, numDataNodes = 2)
 public class ErrorInjectionIT extends OpenSearchIntegTestCase {
+    /**
+     * Configures node roles for the test cluster.
+     * First 3 nodes are cluster_manager only, last 2 are data only.
+     */
+    @Override
+    protected Settings nodeSettings(int nodeOrdinal) {
+        if (nodeOrdinal < 3) {
+            // First 3 nodes: cluster_manager only
+            return Settings.builder()
+                    .put(super.nodeSettings(nodeOrdinal))
+                    .put("node.roles", "cluster_manager")
+                    .build();
+        } else {
+            // Last 2 nodes: data only
+            return Settings.builder()
+                    .put(super.nodeSettings(nodeOrdinal))
+                    .put("node.roles", "data")
+                    .build();
+        }
+    }
+    
     @Override
     protected Collection<Class<? extends Plugin>> nodePlugins() {
         return Collections.singleton(ChaosPlugin.class);
@@ -35,12 +57,7 @@ public class ErrorInjectionIT extends OpenSearchIntegTestCase {
 
         long now = System.currentTimeMillis();
         ErrorInjection experiment = new ErrorInjection(500, "Chaos error", 1.0);
-
-        XContentParser parser = XContentType.JSON.xContent().createParser(
-                null, null, "{\"type\":\"action\",\"allow_globs\":[\"indices:data/write/*\"]}"
-        );
-        parser.nextToken();
-        ActionScope scope = new ActionScope(parser);
+        ActionScope scope = new ActionScope(List.of("indices:data/write/*"));
 
         client.execute(
                 org.opensearch.chaos.transport.PutChaosRuleAction.INSTANCE,
@@ -63,24 +80,25 @@ public class ErrorInjectionIT extends OpenSearchIntegTestCase {
 
         long now = System.currentTimeMillis();
         ErrorInjection experiment = new ErrorInjection(500, "Chaos error", 0.7);
-
-        XContentParser parser = XContentType.JSON.xContent().createParser(
-                null, null, "{\"type\":\"action\",\"allow_globs\":[\"indices:data/write/*\"]}"
-        );
-        parser.nextToken();
-        ActionScope scope = new ActionScope(parser);
+        ActionScope scope = new ActionScope(List.of("indices:data/write/*"));
 
         client.execute(
                 org.opensearch.chaos.transport.PutChaosRuleAction.INSTANCE,
-                new org.opensearch.chaos.transport.PutChaosRuleRequest(now, now, now + 60000, experiment, List.of(scope))
+                new org.opensearch.chaos.transport.PutChaosRuleRequest(now, now, now + 500, experiment, List.of(scope))
         ).get(10, TimeUnit.SECONDS);
 
-        try {
-            client.prepareIndex("test-index").setSource("field", "value").get();
-            fail("Expected error injection to cause failure");
-        } catch (Exception e) {
-            assertTrue("Expected chaos error", e.getMessage().contains("Chaos") || e.getCause() != null);
+        int failures = 0;
+        for (int i = 0; i < 10; i++) {
+            try {
+                client.prepareIndex("test-index").setSource("field", "value").get();
+            } catch (Exception e) {
+                if (e.getMessage().contains("Chaos")) {
+                    failures++;
+                }
+            }
         }
+        assertTrue("Expected at least 5 failures with 0.7 error rate", failures >= 5);
+
     }
 
     public void testErrorInjectionTargeted() throws Exception {
@@ -91,33 +109,26 @@ public class ErrorInjectionIT extends OpenSearchIntegTestCase {
 
         long now = System.currentTimeMillis();
         ErrorInjection experiment = new ErrorInjection(500, "Chaos error", 0.5);
-
-        XContentParser parser = XContentType.JSON.xContent().createParser(
-                null, null, "{\"type\":\"node\",\"roles\":[\"data\"]}"
-        );
-        parser.nextToken();
-        NodeScope scope = new NodeScope(parser);
+        NodeScope nodeScope = NodeScope.forRoles(List.of("data"));
 
         client.execute(
                 org.opensearch.chaos.transport.PutChaosRuleAction.INSTANCE,
-                new org.opensearch.chaos.transport.PutChaosRuleRequest(now, now, now + 60000, experiment, List.of(scope))
+                new org.opensearch.chaos.transport.PutChaosRuleRequest(now, now, now + 500, experiment, List.of(nodeScope))
         ).get(10, TimeUnit.SECONDS);
 
-        try {
-            client.prepareIndex("test-index").setSource("field", "value").get();
-            fail("Expected error injection to cause failure");
-        } catch (Exception e) {
-            boolean foundChaosError = false;
-            Throwable current = e;
-            while (current != null) {
-                String msg = current.getMessage();
-                if (msg != null && msg.contains("Chaos")) {
-                    foundChaosError = true;
+        boolean errorOccurred = false;
+        for (int i = 0; i < 10; i++) {
+            try {
+                client.prepareIndex("test-index").setSource("field", "value").get();
+            } catch (Exception e) {
+                if (e.getMessage().contains("Chaos")) {
+                    errorOccurred = true;
                     break;
                 }
-                current = current.getCause();
             }
-            assertTrue("Expected chaos error in exception chain", foundChaosError);
         }
+        assertTrue("Expected at least one chaos error", errorOccurred);
+
+        Thread.sleep(600);
     }
 }
