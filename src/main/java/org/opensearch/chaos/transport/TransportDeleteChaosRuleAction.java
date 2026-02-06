@@ -55,14 +55,9 @@ public class TransportDeleteChaosRuleAction extends TransportClusterManagerNodeA
                                            ActionListener<DeleteChaosRuleResponse> listener) {
         
         ChaosMetadata currentMetadata = ChaosMetadata.get(clusterState);
-//        if (currentMetadata == null || currentMetadata.getRules().stream()
-//                .noneMatch(rule -> rule.getId().equals(request.getRuleId()))) {
-//            listener.onResponse(new DeleteChaosRuleResponse(false, request.getRuleId()));
-//            return;
-//        }
         if (currentMetadata == null || currentMetadata.getRules().stream()
                 .noneMatch(rule -> rule.getId().equals(request.getRuleId()))) {
-            listener.onResponse(new DeleteChaosRuleResponse(true, request.getRuleId()));
+            listener.onResponse(new DeleteChaosRuleResponse(false, request.getRuleId()));
             return;
         }
 
