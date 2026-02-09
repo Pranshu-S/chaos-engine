@@ -61,7 +61,7 @@ public class DeleteRulesIT extends OpenSearchIntegTestCase {
         assertAcked(prepareCreate("test-index"));
         ensureGreen();
 
-        LatencyInjection latency = new LatencyInjection(5000L, null, null, null);
+        LatencyInjection latency = new LatencyInjection(500L, null, null, null);
         ActionScope scope = new ActionScope(List.of("indices:data/write/index"));
 
         long ruleStartTime = System.currentTimeMillis();
