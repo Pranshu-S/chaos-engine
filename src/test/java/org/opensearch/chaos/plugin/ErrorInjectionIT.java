@@ -60,7 +60,7 @@ public class ErrorInjectionIT extends ChaosIntegTestCase {
         Client client = client();
 
         long now = System.currentTimeMillis();
-        ErrorInjection experiment = new ErrorInjection(500, "Chaos error", 0.7);
+        ErrorInjection experiment = new ErrorInjection(500, "Chaos error", 1);
         ActionScope scope = new ActionScope(List.of("indices:data/write/*"));
 
         client.execute(
@@ -78,7 +78,7 @@ public class ErrorInjectionIT extends ChaosIntegTestCase {
                 }
             }
         }
-        assertTrue("Expected at least 5 failures with 0.7 error rate", failures >= 5);
+        assertTrue("Expected failures ", failures == 10);
 
     }
 
@@ -112,6 +112,13 @@ public class ErrorInjectionIT extends ChaosIntegTestCase {
             }
         }
         assertTrue("Expected at least one chaos error", errorOccurred);
+
+        String managerNode = internalCluster().getNodeNames()[0];
+        try {
+            internalCluster().client(managerNode).admin().cluster().prepareHealth().get();
+        } catch (Exception e) {
+            fail("Cluster manager operations should not be affected by data node error injection");
+        }
 
         Thread.sleep(600);
     }

@@ -67,6 +67,13 @@ public class SchedulingRuleIT extends ChaosIntegTestCase {
         duration = System.currentTimeMillis() - start;
         assertTrue("Should have 500ms latency after scheduled start (actual: " + duration + "ms)", duration >= 400);
 
+        Thread.sleep(TimeUnit.SECONDS.toMillis(16));
+
+        start = System.currentTimeMillis();
+        client.prepareIndex("test-index").setSource("field", "value").get();
+        duration = System.currentTimeMillis() - start;
+        assertTrue("Should be fast again after rule expiration", duration < 500);
+
         client.execute(DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(ruleId)).get();
         ensureGreen();
     }
