@@ -50,25 +50,25 @@ public class ChaosService implements ClusterStateListener {
     public ChaosService(ClusterService clusterService, Client client, ThreadPool threadPool) {
         this.clusterService = clusterService;
         this.client = client;
-        
+
         clusterService.addListener(this);
-        
+
         // Start expiry checker
         this.expiryTask = threadPool.scheduleWithFixedDelay(
-            this::checkExpiredRules,
-            TimeValue.timeValueSeconds(5),
-            ThreadPool.Names.GENERIC
+                this::checkExpiredRules,
+                TimeValue.timeValueSeconds(5),
+                ThreadPool.Names.GENERIC
         );
-        
+
         log.info("Chaos Plugin started Successfully");
     }
-    
+
     public void close() {
         if (expiryTask != null) {
             expiryTask.cancel();
         }
     }
-    
+
     private void checkExpiredRules() {
         try {
             ClusterState state = clusterService.state();
@@ -76,9 +76,9 @@ public class ChaosService implements ClusterStateListener {
             if (meta == null || meta.getRules().isEmpty()) {
                 return;
             }
-            
+
             for (ChaosRule rule : meta.getRules()) {
-                if (!rule.isActive()) {
+                if (System.currentTimeMillis() > rule.getEndTimestamp()) {
                     log.info("Deleting expired chaos rule: {}", rule.getId());
                     client.execute(DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(rule.getId()));
                 }
