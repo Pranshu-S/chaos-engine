@@ -1,7 +1,6 @@
 package org.opensearch.chaos.plugin;
 
 import com.carrotsearch.randomizedtesting.annotations.ThreadLeakScope;
-import org.opensearch.action.index.IndexResponse;
 import org.opensearch.chaos.experiments.PacketDropInjection;
 import org.opensearch.chaos.scope.ActionScope;
 import org.opensearch.client.Client;
@@ -19,20 +18,30 @@ import static org.opensearch.test.hamcrest.OpenSearchAssertions.assertAcked;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+/**
+ * Integration tests for packet drop injection functionality in the Chaos Engine.
+ * Tests network packet loss simulation to verify system resilience under unreliable network conditions.
+ */
 @ThreadLeakScope(ThreadLeakScope.Scope.NONE)
 @OpenSearchIntegTestCase.ClusterScope(scope = OpenSearchIntegTestCase.Scope.SUITE, numDataNodes = 5)
 public class PacketDropIT extends OpenSearchIntegTestCase {
     
     private static final Logger log = LogManager.getLogger(PacketDropIT.class);
     
+    /**
+     * Configures node roles for the test cluster.
+     * First 3 nodes are cluster_manager only, last 2 are data only.
+     */
     @Override
     protected Settings nodeSettings(int nodeOrdinal) {
         if (nodeOrdinal < 3) {
+            // First 3 nodes: cluster_manager only
             return Settings.builder()
                     .put(super.nodeSettings(nodeOrdinal))
                     .put("node.roles", "cluster_manager")
                     .build();
         } else {
+            // Last 2 nodes: data only
             return Settings.builder()
                     .put(super.nodeSettings(nodeOrdinal))
                     .put("node.roles", "data")
@@ -45,12 +54,23 @@ public class PacketDropIT extends OpenSearchIntegTestCase {
         return Collections.singletonList(ChaosPlugin.class);
     }
 
+    /**
+     * Tests packet drop injection with 50% drop rate on write requests.
+     * Verifies that some requests fail due to simulated packet loss.
+     */
     public void testPacketDropInjection() throws Exception {
+        log.info("=== Creating index, data nodes available: {}", 
+            client().admin().cluster().prepareNodesInfo().get().getNodes().size());
+        
         assertAcked(prepareCreate("test-index").setSettings(
                 Settings.builder()
                         .put("index.number_of_shards", 2)
                         .put("index.number_of_replicas", 0)
         ));
+        
+        log.info("Cluster health before ensureGreen: {}", 
+            client().admin().cluster().prepareHealth("test-index").get());
+        
         ensureGreen();
 
         Client client = client();
