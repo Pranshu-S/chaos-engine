@@ -24,7 +24,7 @@ public class NodeScope extends ChaosScope {
     private List<String> roles;
     private Map<String, String> attributes;
 
-    public NodeScope(List<String> ids, List<String> names, List<String> roles, Map<String, String> attributes) {
+    private NodeScope(List<String> ids, List<String> names, List<String> roles, Map<String, String> attributes) {
         this.ids = ids;
         this.names = names;
         this.roles = roles;
