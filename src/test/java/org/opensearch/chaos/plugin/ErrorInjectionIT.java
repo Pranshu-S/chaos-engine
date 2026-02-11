@@ -60,7 +60,7 @@ public class ErrorInjectionIT extends ChaosIntegTestCase {
         Client client = client();
 
         long now = System.currentTimeMillis();
-        ErrorInjection experiment = new ErrorInjection(500, "Chaos error", 1);
+        ErrorInjection experiment = new ErrorInjection(500, "Chaos error", 1.0);
         ActionScope scope = new ActionScope(List.of("indices:data/write/*"));
 
         client.execute(

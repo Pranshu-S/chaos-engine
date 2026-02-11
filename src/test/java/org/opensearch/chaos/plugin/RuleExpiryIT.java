@@ -37,11 +37,12 @@ public class RuleExpiryIT extends ChaosIntegTestCase {
         LatencyInjection latency = new LatencyInjection(5000L, null, null, null);
         ActionScope actionScope = new ActionScope(List.of("indices:data/write/index"));
 
+        long createdTimestamp = System.currentTimeMillis();
         long ruleStartTime = System.currentTimeMillis();
         long ruleEndTime = ruleStartTime + TimeUnit.SECONDS.toMillis(10);
 
         PutChaosRuleRequest request = new PutChaosRuleRequest(
-                ruleStartTime,
+                createdTimestamp,
                 ruleStartTime,
                 ruleEndTime,
                 latency,
