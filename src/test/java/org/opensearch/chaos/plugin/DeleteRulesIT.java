@@ -34,7 +34,7 @@ public class DeleteRulesIT extends ChaosIntegTestCase {
         ensureGreen();
 
         LatencyInjection latency = new LatencyInjection(500L, null, null, null);
-        ActionScope scope = new ActionScope(List.of("indices:data/write/index"));
+        ActionScope scope = new ActionScope(List.of("indices:data/write/*"));
 
         long createdTimestamp = System.currentTimeMillis();
         long ruleStartTime = System.currentTimeMillis();
@@ -49,9 +49,10 @@ public class DeleteRulesIT extends ChaosIntegTestCase {
         );
         PutChaosRuleResponse response = client().execute(PutChaosRuleAction.INSTANCE, request).get();
         String ruleId = response.getId();
-        client().execute(DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(ruleId)).get();
 
-        Thread.sleep(1000);
+        Thread.sleep(6000);
+
+        client().execute(DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(ruleId)).get();
 
         long startTime = System.currentTimeMillis();
         IndexResponse index = client().prepareIndex("test-index").setSource("field", "value").get();
