@@ -32,8 +32,8 @@ public class PutRuleIT extends ChaosIntegTestCase {
         assertAcked(prepareCreate("test-index"));
         ensureGreen();
 
-        LatencyInjection experiment = new LatencyInjection(5000L, null, null, null);
-        ActionScope scope = new ActionScope(List.of("indices:data/write/index"));
+        LatencyInjection experiment = new LatencyInjection(500L, null, null, null);
+        ActionScope scope = new ActionScope(List.of("indices:data/write/*"));
 
         long createdTimestamp = System.currentTimeMillis();
         long ruleStartTime = System.currentTimeMillis();
@@ -51,7 +51,13 @@ public class PutRuleIT extends ChaosIntegTestCase {
         PutChaosRuleResponse response = client.execute(PutChaosRuleAction.INSTANCE, request).get();
         assertNotNull("PutChaosRuleResponse should not be null", response);
 
-        String ruleId = String.valueOf(ruleStartTime);
+        long startTime = System.currentTimeMillis();
+        client.prepareIndex("test-index").setId("1").setSource("field", "value").get();
+        long duration = System.currentTimeMillis() - startTime;
+
+        assertTrue("Indexing should take at least 500 milliseconds due to latency injection", duration >= 500);
+
+        String ruleId = response.getId();
         DeleteChaosRuleRequest deleteRequest = new DeleteChaosRuleRequest(ruleId);
         client.execute(DeleteChaosRuleAction.INSTANCE, deleteRequest).get();
     }
