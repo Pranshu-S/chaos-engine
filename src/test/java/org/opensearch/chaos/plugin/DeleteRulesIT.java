@@ -37,8 +37,8 @@ public class DeleteRulesIT extends ChaosIntegTestCase {
         ActionScope scope = new ActionScope(List.of("indices:data/write/*"));
 
         long createdTimestamp = System.currentTimeMillis();
-        long ruleStartTime = System.currentTimeMillis();
-        long ruleEndTime = ruleStartTime + TimeUnit.MINUTES.toMillis(10);
+        long ruleStartTime = createdTimestamp + TimeUnit.SECONDS.toMillis(5);
+        long ruleEndTime = createdTimestamp + TimeUnit.SECONDS.toMillis(10);
 
         PutChaosRuleRequest request = new PutChaosRuleRequest(
                 createdTimestamp,
@@ -48,11 +48,12 @@ public class DeleteRulesIT extends ChaosIntegTestCase {
                 List.of(scope)
         );
         PutChaosRuleResponse response = client().execute(PutChaosRuleAction.INSTANCE, request).get();
+        assertNotNull("Response should not be null", response);
+
         String ruleId = response.getId();
 
-        Thread.sleep(6000);
-
-        client().execute(DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(ruleId)).get();
+        DeleteChaosRuleResponse newresponse = client().execute(DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(ruleId)).get();
+        assertTrue("Rule should be deleted", newresponse.isAcknowledged());
 
         long startTime = System.currentTimeMillis();
         IndexResponse index = client().prepareIndex("test-index").setSource("field", "value").get();

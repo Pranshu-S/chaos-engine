@@ -8,6 +8,7 @@
 
 package org.opensearch.chaos.plugin;
 
+import org.opensearch.action.index.IndexResponse;
 import org.opensearch.chaos.experiments.LatencyInjection;
 import org.opensearch.chaos.scope.ActionScope;
 import org.opensearch.chaos.transport.*;
@@ -34,7 +35,7 @@ public class DeleteOngoingActiveIT extends ChaosIntegTestCase {
         ensureGreen();
 
         LatencyInjection latency = new LatencyInjection(5000L, null, null, null);
-        ActionScope actionScope = new ActionScope(List.of("indices:data/write/index"));
+        ActionScope actionScope = new ActionScope(List.of("indices:data/write/*"));
 
         Client client = client();
         long ruleCreationTime = System.currentTimeMillis();
@@ -48,11 +49,15 @@ public class DeleteOngoingActiveIT extends ChaosIntegTestCase {
                 List.of(actionScope)
         );
         PutChaosRuleResponse response = client.execute(PutChaosRuleAction.INSTANCE, request).get();
+        assertNotNull("Response should not be null", response);
 
         long startTime = System.currentTimeMillis();
 
         while (System.currentTimeMillis() - startTime < 2000) {
             Thread.sleep(100);
+            long now = System.currentTimeMillis();
+            IndexResponse idx = client().prepareIndex("test-index").setSource("key", "value").get();
+            assertTrue("Expected no latency", System.currentTimeMillis() - now < 5000);
         }
 
         while (System.currentTimeMillis() - startTime < 10000) {
