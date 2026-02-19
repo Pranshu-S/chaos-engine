@@ -5,7 +5,7 @@ import org.opensearch.action.index.IndexResponse;
 import org.opensearch.chaos.experiments.LatencyInjection;
 import org.opensearch.chaos.scope.ActionScope;
 import org.opensearch.chaos.transport.*;
-import org.opensearch.client.Client;
+import org.opensearch.transport.client.Client;
 import org.opensearch.core.index.Index;
 import org.opensearch.plugins.Plugin;
 import org.opensearch.test.OpenSearchIntegTestCase;

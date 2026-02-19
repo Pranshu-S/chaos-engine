@@ -11,7 +11,7 @@ package org.opensearch.chaos.plugin;
 import org.opensearch.chaos.experiments.ErrorInjection;
 import org.opensearch.chaos.scope.ActionScope;
 import org.opensearch.chaos.scope.NodeScope;
-import org.opensearch.client.Client;
+import org.opensearch.transport.client.Client;
 
 import java.util.List;
 import java.util.concurrent.TimeUnit;

@@ -14,7 +14,7 @@ import org.opensearch.chaos.scope.ActionScope;
 import org.opensearch.chaos.transport.DeleteChaosRuleAction;
 import org.opensearch.chaos.transport.DeleteChaosRuleRequest;
 import org.opensearch.chaos.transport.PutChaosRuleAction;
-import org.opensearch.client.Client;
+import org.opensearch.transport.client.Client;
 import org.opensearch.chaos.scope.NodeScope;
 
 import java.util.List;

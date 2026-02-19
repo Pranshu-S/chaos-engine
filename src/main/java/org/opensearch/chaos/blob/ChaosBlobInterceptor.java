@@ -28,7 +28,7 @@ public class ChaosBlobInterceptor implements BlobContainerInterceptor {
 
     @Override
     public InputStream interceptReadBlob(String blobName, InputStream originalStream) throws Exception {
-
+        return originalStream;
     }
 
     @Override
@@ -43,6 +43,6 @@ public class ChaosBlobInterceptor implements BlobContainerInterceptor {
 
     @Override
     public Map<String, BlobMetadata> interceptListBlobs() throws Exception {
-
+        throw new UnsupportedOperationException("interceptListBlobs is not supported in ChaosBlobInterceptor");
     }
 }

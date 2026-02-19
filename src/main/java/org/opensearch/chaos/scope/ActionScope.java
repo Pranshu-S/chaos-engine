@@ -20,7 +20,7 @@ public class ActionScope extends ChaosScope {
 
     private List<String> allowGlobs;
 
-    private ActionScope(List<String> allowGlobs) {
+    public ActionScope(List<String> allowGlobs) {
         this.allowGlobs = allowGlobs;
     }
 
