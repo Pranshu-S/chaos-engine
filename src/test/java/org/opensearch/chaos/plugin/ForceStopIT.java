@@ -13,7 +13,7 @@ import org.opensearch.chaos.experiments.LatencyInjection;
 import org.opensearch.chaos.scope.ActionScope;
 import org.opensearch.chaos.transport.PutChaosRuleAction;
 import org.opensearch.chaos.transport.PutChaosRuleRequest;
-import org.opensearch.client.Client;
+import org.opensearch.transport.client.Client;
 
 import java.util.List;
 import java.util.concurrent.TimeUnit;

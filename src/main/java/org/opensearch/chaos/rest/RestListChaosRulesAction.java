@@ -1,7 +1,7 @@
 package org.opensearch.chaos.rest;
 
 import org.opensearch.chaos.state.ChaosMetadata;
-import org.opensearch.client.node.NodeClient;
+import org.opensearch.transport.client.node.NodeClient;
 import org.opensearch.core.rest.RestStatus;
 import org.opensearch.core.xcontent.ToXContent;
 import org.opensearch.core.xcontent.XContentBuilder;

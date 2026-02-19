@@ -37,7 +37,7 @@ public class PutRuleIT extends ChaosIntegTestCase {
 
         long createdTimestamp = System.currentTimeMillis();
         long ruleStartTime = System.currentTimeMillis();
-        long ruleEndTime = ruleStartTime + TimeUnit.MINUTES.toMillis(10);
+        long ruleEndTime = ruleStartTime + TimeUnit.SECONDS.toMillis(10);
 
         PutChaosRuleRequest request = new PutChaosRuleRequest(
                 createdTimestamp,

@@ -3,7 +3,7 @@ package org.opensearch.chaos.rest;
 import org.opensearch.chaos.service.TraceService;
 import org.opensearch.chaos.trace.TraceSpan;
 import org.opensearch.chaos.trace.SvgGenerator;
-import org.opensearch.client.node.NodeClient;
+import org.opensearch.transport.client.node.NodeClient;
 import org.opensearch.core.rest.RestStatus;
 import org.opensearch.core.xcontent.XContentBuilder;
 import org.opensearch.rest.BaseRestHandler;

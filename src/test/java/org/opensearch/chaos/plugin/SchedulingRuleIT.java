@@ -11,7 +11,7 @@ package org.opensearch.chaos.plugin;
 import org.opensearch.chaos.experiments.LatencyInjection;
 import org.opensearch.chaos.scope.ActionScope;
 import org.opensearch.chaos.transport.*;
-import org.opensearch.client.Client;
+import org.opensearch.transport.client.Client;
 
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -65,7 +65,7 @@ public class SchedulingRuleIT extends ChaosIntegTestCase {
         start = System.currentTimeMillis();
         client.prepareIndex("test-index").setSource("field", "value").get();
         duration = System.currentTimeMillis() - start;
-        assertTrue("Should have 500ms latency after scheduled start (actual: " + duration + "ms)", duration >= 400);
+        assertTrue("Should have 500ms latency after scheduled start (actual: " + duration + "ms)", duration >= 500);
 
         Thread.sleep(TimeUnit.SECONDS.toMillis(16));
 

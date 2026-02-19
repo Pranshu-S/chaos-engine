@@ -34,7 +34,7 @@ public class RuleExpiryIT extends ChaosIntegTestCase {
         assertAcked(prepareCreate("test-index"));
         ensureGreen();
 
-        LatencyInjection latency = new LatencyInjection(5000L, null, null, null);
+        LatencyInjection latency = new LatencyInjection(500L, null, null, null);
         ActionScope actionScope = new ActionScope(List.of("indices:data/write/index"));
 
         long createdTimestamp = System.currentTimeMillis();
@@ -65,6 +65,6 @@ public class RuleExpiryIT extends ChaosIntegTestCase {
         long fastStart = System.currentTimeMillis();
         client.prepareIndex("test-index").setSource("field", "value").get();
         long duration = System.currentTimeMillis() - fastStart;
-        assertTrue("Request should have taken less than 1000ms, but took " + duration + "ms", duration < 1000);
+        assertTrue("Request should have taken less than 500ms, but took " + duration + "ms", duration < 500);
     }
 }
