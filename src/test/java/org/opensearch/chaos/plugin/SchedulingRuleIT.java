@@ -1,52 +1,49 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * The OpenSearch Contributors require contributions made to
+ * this file be licensed under the Apache-2.0 license or a
+ * compatible open source license.
+ */
+
 package org.opensearch.chaos.plugin;
 
-import com.carrotsearch.randomizedtesting.annotations.ThreadLeakScope;
 import org.opensearch.chaos.experiments.LatencyInjection;
 import org.opensearch.chaos.scope.ActionScope;
 import org.opensearch.chaos.transport.*;
 import org.opensearch.client.Client;
-import org.opensearch.plugins.Plugin;
-import org.opensearch.test.OpenSearchIntegTestCase;
-import org.opensearch.core.xcontent.XContentParser;
-import org.opensearch.common.xcontent.XContentType;
 
-import java.util.Collection;
-import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 import static org.opensearch.test.hamcrest.OpenSearchAssertions.assertAcked;
 
-@ThreadLeakScope(ThreadLeakScope.Scope.NONE)
-@OpenSearchIntegTestCase.ClusterScope(scope = OpenSearchIntegTestCase.Scope.SUITE, numDataNodes = 2)
+/**
+ * Integration tests for scheduled chaos rule activation.
+ * Tests delayed rule activation with future start times.
+ */
+public class SchedulingRuleIT extends ChaosIntegTestCase {
 
-public class SchedulingRuleIT extends OpenSearchIntegTestCase {
-    @Override
-    protected Collection<Class<? extends Plugin>> nodePlugins() {
-        return Collections.singletonList(ChaosPlugin.class);
-    }
-
+    /**
+     * Tests scheduled rule activation with future start time.
+     * Verifies that chaos experiments remain inactive before the scheduled start time,
+     * then automatically activate when the start time is reached.
+     */
     public void testSchedulingRule() throws Exception {
         assertAcked(prepareCreate("test-index"));
         ensureGreen();
 
-        XContentParser parser = XContentType.JSON.xContent().createParser(
-                null, null, "{\"type\":\"latency\",\"delayMs\":500}"
-        );
-        parser.nextToken();
-        LatencyInjection latency = new LatencyInjection(parser);
-        parser = XContentType.JSON.xContent().createParser(
-                null, null, "{\"type\":\"action\",\"allow_globs\":[\"indices:data/write/*\"]}"
-        );
-        parser.nextToken();
-        ActionScope actionScope = new ActionScope(parser);
+        LatencyInjection latency = new LatencyInjection(500L, null, null, null);
+        ActionScope actionScope = new ActionScope(List.of("indices:data/write/*"));
 
-        long now = System.currentTimeMillis();
+        long ruleCreationTime = System.currentTimeMillis();
+        long ruleStartTime = ruleCreationTime + TimeUnit.SECONDS.toMillis(2);
+        long ruleEndTime = ruleCreationTime + TimeUnit.SECONDS.toMillis(15);
 
         PutChaosRuleRequest request = new PutChaosRuleRequest(
-                now,
-                now + TimeUnit.SECONDS.toMillis(2),
-                now + TimeUnit.SECONDS.toMillis(15),
+                ruleCreationTime,
+                ruleStartTime,
+                ruleEndTime,
                 latency,
                 List.of(actionScope)
         );
@@ -69,6 +66,13 @@ public class SchedulingRuleIT extends OpenSearchIntegTestCase {
         client.prepareIndex("test-index").setSource("field", "value").get();
         duration = System.currentTimeMillis() - start;
         assertTrue("Should have 500ms latency after scheduled start (actual: " + duration + "ms)", duration >= 400);
+
+        Thread.sleep(TimeUnit.SECONDS.toMillis(16));
+
+        start = System.currentTimeMillis();
+        client.prepareIndex("test-index").setSource("field", "value").get();
+        duration = System.currentTimeMillis() - start;
+        assertTrue("Should be fast again after rule expiration", duration < 500);
 
         client.execute(DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(ruleId)).get();
         ensureGreen();

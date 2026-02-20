@@ -7,10 +7,9 @@ import org.opensearch.chaos.scope.ActionScope;
 import org.opensearch.chaos.transport.PutChaosRuleAction;
 import org.opensearch.chaos.transport.PutChaosRuleRequest;
 import org.opensearch.client.Client;
+import org.opensearch.common.settings.Settings;
 import org.opensearch.plugins.Plugin;
 import org.opensearch.test.OpenSearchIntegTestCase;
-import org.opensearch.core.xcontent.XContentParser;
-import org.opensearch.common.xcontent.XContentType;
 
 import java.util.Collection;
 import java.util.Collections;
@@ -19,48 +18,71 @@ import java.util.concurrent.TimeUnit;
 
 import static org.opensearch.test.hamcrest.OpenSearchAssertions.assertAcked;
 
+/**
+ * Integration tests for force stop functionality in the Chaos Engine.
+ * Tests emergency shutdown of all active chaos experiments.
+ */
 @ThreadLeakScope(ThreadLeakScope.Scope.NONE)
-@OpenSearchIntegTestCase.ClusterScope(scope = OpenSearchIntegTestCase.Scope.SUITE, numDataNodes = 2)
+@OpenSearchIntegTestCase.ClusterScope(scope = OpenSearchIntegTestCase.Scope.SUITE, numDataNodes = 5)
 public class ForceStopIT extends OpenSearchIntegTestCase {
+
+    @Override
+    protected Settings nodeSettings(int nodeOrdinal) {
+        if (nodeOrdinal < 3) {
+            return Settings.builder()
+                    .put(super.nodeSettings(nodeOrdinal))
+                    .put("node.roles", "cluster_manager")
+                    .build();
+        } else {
+            return Settings.builder()
+                    .put(super.nodeSettings(nodeOrdinal))
+                    .put("node.roles", "data")
+                    .build();
+        }
+    }
+
     @Override
     protected Collection<Class<? extends Plugin>> nodePlugins() {
         return Collections.singleton(ChaosPlugin.class);
     }
 
+    /**
+     * Tests force stop functionality - immediately disables all chaos experiments.
+     * Verifies that active latency injection is bypassed after force stop is triggered.
+     */
     public void testForceStop() throws Exception {
         assertAcked(prepareCreate("test-index"));
         ensureGreen();
 
-        XContentParser parser = XContentType.JSON.xContent().createParser(
-                null, null, "{\"type\":\"latency\",\"delayMs\":5000}"
-        );
-        parser.nextToken();
-        LatencyInjection experiment = new LatencyInjection(parser);
+        LatencyInjection experiment = new LatencyInjection(500, null, null, null);
+        ActionScope scope = new ActionScope(List.of("indices:data/write/*"));
 
-        parser = XContentType.JSON.xContent().createParser(
-                null, null, "{\"type\":\"action\",\"allow_globs\":[\"indices:data/write/index\"]}"
-        );
-        parser.nextToken();
-        ActionScope scope = new ActionScope(parser);
-
-        long now = System.currentTimeMillis();
+        long ruleStartTime = System.currentTimeMillis();
+        long ruleEndTime = ruleStartTime + TimeUnit.MINUTES.toMillis(10);
 
         PutChaosRuleRequest request = new PutChaosRuleRequest(
-                now,
-                now,
-                now + TimeUnit.MINUTES.toMillis(10),
+                ruleStartTime,
+                ruleStartTime,
+                ruleEndTime,
                 experiment,
                 List.of(scope)
         );
         Client client = client();
         client.execute(PutChaosRuleAction.INSTANCE, request).get();
-        getRestClient().performRequest(new org.opensearch.client.Request("POST", "/_chaos/force_stop"));
 
-        long start = System.currentTimeMillis();
-        IndexResponse response = client.prepareIndex("test-index").setSource("field", "value").get();
-        long duration = System.currentTimeMillis() - start;
+        long startBefore = System.currentTimeMillis();
+        client.prepareIndex("test-index").setSource("field", "value1").get();
+        long durationBefore = System.currentTimeMillis() - startBefore;
+        assertTrue("Latency should be applied before force stop", durationBefore >= 500);
 
-        assertTrue("Indexing should be fast after force stop", duration < 1000);
+        org.opensearch.client.Response stopResponse = getRestClient().performRequest(new org.opensearch.client.Request("POST", "/_chaos/force_stop"));
+        assertEquals(200, stopResponse.getStatusLine().getStatusCode());
+
+        long startAfter = System.currentTimeMillis();
+        IndexResponse response = client.prepareIndex("test-index").setSource("field", "value2").get();
+        long durationAfter = System.currentTimeMillis() - startAfter;
+
+        assertTrue("Indexing should be fast after force stop", durationAfter < 500);
         assertNotNull(response);
     }
 }

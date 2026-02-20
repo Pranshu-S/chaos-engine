@@ -37,7 +37,5 @@ public class PutChaosRuleResponse extends ActionResponse implements ToXContentOb
         return b;
     }
 
-    public String getId(){ return id; }
-
-    public long expires(){ return expiresAt; }
+    public String getId() { return id; }
 }
