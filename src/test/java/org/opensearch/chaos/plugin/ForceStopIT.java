@@ -22,30 +22,8 @@ import static org.opensearch.test.hamcrest.OpenSearchAssertions.assertAcked;
  * Integration tests for force stop functionality in the Chaos Engine.
  * Tests emergency shutdown of all active chaos experiments.
  */
-@ThreadLeakScope(ThreadLeakScope.Scope.NONE)
-@OpenSearchIntegTestCase.ClusterScope(scope = OpenSearchIntegTestCase.Scope.SUITE, numDataNodes = 5)
-public class ForceStopIT extends OpenSearchIntegTestCase {
 
-    @Override
-    protected Settings nodeSettings(int nodeOrdinal) {
-        if (nodeOrdinal < 3) {
-            return Settings.builder()
-                    .put(super.nodeSettings(nodeOrdinal))
-                    .put("node.roles", "cluster_manager")
-                    .build();
-        } else {
-            return Settings.builder()
-                    .put(super.nodeSettings(nodeOrdinal))
-                    .put("node.roles", "data")
-                    .build();
-        }
-    }
-
-    @Override
-    protected Collection<Class<? extends Plugin>> nodePlugins() {
-        return Collections.singleton(ChaosPlugin.class);
-    }
-
+public class ForceStopIT extends ChaosIntegTestCase {
     /**
      * Tests force stop functionality - immediately disables all chaos experiments.
      * Verifies that active latency injection is bypassed after force stop is triggered.
@@ -76,6 +54,7 @@ public class ForceStopIT extends OpenSearchIntegTestCase {
         assertTrue("Latency should be applied before force stop", durationBefore >= 500);
 
         org.opensearch.client.Response stopResponse = getRestClient().performRequest(new org.opensearch.client.Request("POST", "/_chaos/force_stop"));
+        ensureGreen();
         assertEquals(200, stopResponse.getStatusLine().getStatusCode());
 
         long startAfter = System.currentTimeMillis();
