@@ -1,3 +1,4 @@
+
 /*
  * SPDX-License-Identifier: Apache-2.0
  *
@@ -10,8 +11,11 @@ package org.opensearch.chaos.plugin;
 
 import org.opensearch.chaos.experiments.LatencyInjection;
 import org.opensearch.chaos.scope.ActionScope;
+import org.opensearch.chaos.state.ChaosMetadata;
+import org.opensearch.chaos.state.ChaosRule;
 import org.opensearch.chaos.transport.*;
 import org.opensearch.client.Client;
+import org.opensearch.cluster.ClusterState;
 
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -36,8 +40,8 @@ public class PutRuleIT extends ChaosIntegTestCase {
         ActionScope scope = new ActionScope(List.of("indices:data/write/*"));
 
         long createdTimestamp = System.currentTimeMillis();
-        long ruleStartTime = System.currentTimeMillis();
-        long ruleEndTime = ruleStartTime + TimeUnit.MINUTES.toMillis(10);
+        long ruleStartTime = createdTimestamp;
+        long ruleEndTime = ruleStartTime + TimeUnit.SECONDS.toMillis(10);
 
         PutChaosRuleRequest request = new PutChaosRuleRequest(
                 createdTimestamp,
@@ -51,14 +55,32 @@ public class PutRuleIT extends ChaosIntegTestCase {
         PutChaosRuleResponse response = client.execute(PutChaosRuleAction.INSTANCE, request).get();
         assertNotNull("PutChaosRuleResponse should not be null", response);
 
+        String ruleId = response.getId();
+        assertNotNull("Rule ID should not be null", ruleId);
+        assertFalse("Rule ID should not be empty", ruleId.isEmpty());
+
+        ClusterState state = client.admin().cluster().prepareState()
+                .clear().setMetadata(true).get().getState();
+        ChaosMetadata meta = ChaosMetadata.get(state);
+        assertNotNull("ChaosMetadata should exist", meta);
+
+        ChaosRule rule = meta.getRules().stream()
+                .filter(r -> r.getId().equals(ruleId))
+                .findFirst()
+                .orElse(null);
+        assertNotNull("Rule should exist in cluster state", rule);
+        assertEquals(ruleStartTime, rule.getStartTimestamp());
+        assertEquals(ruleEndTime, rule.getEndTimestamp());
+        assertTrue("Rule should be active", rule.isActive());
+        assertNotNull("Experiment should not be null", rule.getExperiment());
+        assertFalse("Scopes should not be empty", rule.getScopes().isEmpty());
+
         long startTime = System.currentTimeMillis();
-        client.prepareIndex("test-index").setId("1").setSource("field", "value").get();
+        client.prepareIndex("test-index").setSource("field", "value").get();
         long duration = System.currentTimeMillis() - startTime;
 
         assertTrue("Indexing should take at least 500 milliseconds due to latency injection", duration >= 500);
 
-        String ruleId = response.getId();
-        DeleteChaosRuleRequest deleteRequest = new DeleteChaosRuleRequest(ruleId);
-        client.execute(DeleteChaosRuleAction.INSTANCE, deleteRequest).get();
+        client.execute(DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(ruleId));
     }
 }

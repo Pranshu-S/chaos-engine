@@ -1,3 +1,4 @@
+
 /*
  * SPDX-License-Identifier: Apache-2.0
  *
@@ -11,7 +12,12 @@ package org.opensearch.chaos.plugin;
 import org.opensearch.action.index.IndexResponse;
 import org.opensearch.chaos.experiments.LatencyInjection;
 import org.opensearch.chaos.scope.ActionScope;
-import org.opensearch.chaos.transport.*;
+import org.opensearch.chaos.transport.DeleteChaosRuleAction;
+import org.opensearch.chaos.transport.DeleteChaosRuleRequest;
+import org.opensearch.chaos.transport.DeleteChaosRuleResponse;
+import org.opensearch.chaos.transport.PutChaosRuleAction;
+import org.opensearch.chaos.transport.PutChaosRuleRequest;
+import org.opensearch.chaos.transport.PutChaosRuleResponse;
 import org.opensearch.client.Client;
 
 import java.util.List;
@@ -34,7 +40,7 @@ public class DeleteOngoingActiveIT extends ChaosIntegTestCase {
         assertAcked(prepareCreate("test-index"));
         ensureGreen();
 
-        LatencyInjection latency = new LatencyInjection(5000L, null, null, null);
+        LatencyInjection latency = new LatencyInjection(500L, null, null, null);
         ActionScope actionScope = new ActionScope(List.of("indices:data/write/*"));
 
         Client client = client();
@@ -55,7 +61,7 @@ public class DeleteOngoingActiveIT extends ChaosIntegTestCase {
             Thread.sleep(100);
             long now = System.currentTimeMillis();
             client().prepareIndex("test-index").setSource("key", "value").get();
-            assertTrue("Expected no latency", System.currentTimeMillis() - now < 5000);
+            assertTrue("Expected no latency", System.currentTimeMillis() - now < 500);
         }
 
         while (System.currentTimeMillis() - ruleCreationTime < 10000) {

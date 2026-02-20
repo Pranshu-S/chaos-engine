@@ -10,6 +10,7 @@ import org.opensearch.client.Client;
 import org.opensearch.cluster.ClusterState;
 import org.opensearch.cluster.ClusterChangedEvent;
 import org.opensearch.cluster.ClusterStateListener;
+import org.opensearch.cluster.metadata.Metadata;
 import org.opensearch.cluster.service.ClusterService;
 import org.opensearch.common.inject.Inject;
 import org.opensearch.common.unit.TimeValue;
@@ -39,6 +40,31 @@ public class ChaosService implements ClusterStateListener {
     public void forceStopAll() {
         log.warn("Force stopping all chaos experiments on this node");
         forceDisabled.set(true);
+
+        clusterService.submitStateUpdateTask("chaos_force_stop_all",
+                new org.opensearch.cluster.ClusterStateUpdateTask(org.opensearch.common.Priority.URGENT) {
+                    @Override
+                    public ClusterState execute(ClusterState current) {
+                        ChaosMetadata meta = ChaosMetadata.get(current);
+                        if (meta == null || meta.getRules().isEmpty()) {
+                            return current;
+                        }
+                        Metadata.Builder md = Metadata.builder(current.metadata())
+                                .putCustom(ChaosMetadata.NAME, new ChaosMetadata(List.of()));
+                        return ClusterState.builder(current).metadata(md).build();
+                    }
+
+                    @Override
+                    public void onFailure(String source, Exception e) {
+                        log.error("Failed to clear chaos rules from cluster state during force stop", e);
+                    }
+
+                    @Override
+                    public void clusterStateProcessed(String source, ClusterState oldState, ClusterState newState) {
+                        log.info("All chaos rules cleared from cluster state");
+                    }
+                }
+        );
     }
 
     public void enableChaos() {

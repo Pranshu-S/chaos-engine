@@ -27,8 +27,8 @@ public class TransportDeleteChaosRuleAction extends TransportClusterManagerNodeA
 
     @Inject
     public TransportDeleteChaosRuleAction(TransportService transportService, ClusterService clusterService,
-                                         ThreadPool threadPool, ActionFilters actionFilters,
-                                         IndexNameExpressionResolver indexNameExpressionResolver) {
+                                          ThreadPool threadPool, ActionFilters actionFilters,
+                                          IndexNameExpressionResolver indexNameExpressionResolver) {
         super(DeleteChaosRuleAction.NAME,
                 transportService,
                 clusterService,
@@ -53,7 +53,7 @@ public class TransportDeleteChaosRuleAction extends TransportClusterManagerNodeA
     protected void clusterManagerOperation(DeleteChaosRuleRequest request,
                                            ClusterState clusterState,
                                            ActionListener<DeleteChaosRuleResponse> listener) {
-        
+
         ChaosMetadata currentMetadata = ChaosMetadata.get(clusterState);
         if (currentMetadata == null || currentMetadata.getRules().stream()
                 .noneMatch(rule -> rule.getId().equals(request.getRuleId()))) {
@@ -61,30 +61,42 @@ public class TransportDeleteChaosRuleAction extends TransportClusterManagerNodeA
             return;
         }
 
+        boolean isActive = currentMetadata.getRules().stream()
+                .filter(rule -> rule.getId().equals(request.getRuleId()))
+                .findFirst()
+                .map(rule -> rule.isActive())
+                .orElse(false);
+
+        if (isActive) {
+            log.info("Cannot delete active chaos rule: {}", request.getRuleId());
+            listener.onResponse(new DeleteChaosRuleResponse(false, request.getRuleId()));
+            return;
+        }
+
         log.info("Deleting chaos rule: {}", request.getRuleId());
         clusterService.submitStateUpdateTask("chaos_rule_delete",
-            new ClusterStateUpdateTask(Priority.NORMAL) {
+                new ClusterStateUpdateTask(Priority.NORMAL) {
 
-                @Override
-                public ClusterState execute(ClusterState current) {
-                    ChaosMetadata meta = ChaosMetadata.get(current);
-                    ChaosMetadata newMetadata = meta.removeRule(request.getRuleId());
+                    @Override
+                    public ClusterState execute(ClusterState current) {
+                        ChaosMetadata meta = ChaosMetadata.get(current);
+                        ChaosMetadata newMetadata = meta.removeRule(request.getRuleId());
 
-                    Metadata.Builder md = Metadata.builder(current.metadata())
-                            .putCustom(ChaosMetadata.NAME, newMetadata);
-                    return ClusterState.builder(current).metadata(md).build();
+                        Metadata.Builder md = Metadata.builder(current.metadata())
+                                .putCustom(ChaosMetadata.NAME, newMetadata);
+                        return ClusterState.builder(current).metadata(md).build();
+                    }
+
+                    @Override
+                    public void onFailure(String source, Exception e) {
+                        listener.onFailure(e);
+                    }
+
+                    @Override
+                    public void clusterStateProcessed(String source, ClusterState oldState, ClusterState newState) {
+                        listener.onResponse(new DeleteChaosRuleResponse(true, request.getRuleId()));
+                    }
                 }
-
-                @Override
-                public void onFailure(String source, Exception e) {
-                    listener.onFailure(e);
-                }
-
-                @Override
-                public void clusterStateProcessed(String source, ClusterState oldState, ClusterState newState) {
-                    listener.onResponse(new DeleteChaosRuleResponse(true, request.getRuleId()));
-                }
-            }
         );
     }
 

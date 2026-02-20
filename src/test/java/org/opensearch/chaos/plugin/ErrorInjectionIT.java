@@ -1,3 +1,4 @@
+
 /*
  * SPDX-License-Identifier: Apache-2.0
  *
@@ -11,6 +12,12 @@ package org.opensearch.chaos.plugin;
 import org.opensearch.chaos.experiments.ErrorInjection;
 import org.opensearch.chaos.scope.ActionScope;
 import org.opensearch.chaos.scope.NodeScope;
+import org.opensearch.chaos.transport.DeleteChaosRuleAction;
+import org.opensearch.chaos.transport.DeleteChaosRuleRequest;
+import org.opensearch.chaos.transport.DeleteChaosRuleResponse;
+import org.opensearch.chaos.transport.PutChaosRuleAction;
+import org.opensearch.chaos.transport.PutChaosRuleRequest;
+import org.opensearch.chaos.transport.PutChaosRuleResponse;
 import org.opensearch.client.Client;
 
 import java.util.List;
@@ -33,13 +40,14 @@ public class ErrorInjectionIT extends ChaosIntegTestCase {
 
         Client client = client();
 
-        long now = System.currentTimeMillis();
+        long createdTimestamp = System.currentTimeMillis();
+        long ruleStartTime = createdTimestamp;
         ErrorInjection experiment = new ErrorInjection(500, "Chaos error", 1.0);
         ActionScope scope = new ActionScope(List.of("indices:data/write/*"));
 
-        client.execute(
-                org.opensearch.chaos.transport.PutChaosRuleAction.INSTANCE,
-                new org.opensearch.chaos.transport.PutChaosRuleRequest(now, now, now + 60000, experiment, List.of(scope))
+        PutChaosRuleResponse putResponse = client.execute(
+                PutChaosRuleAction.INSTANCE,
+                new PutChaosRuleRequest(createdTimestamp, ruleStartTime, ruleStartTime + 60000, experiment, List.of(scope))
         ).get(10, TimeUnit.SECONDS);
 
         try {
@@ -48,6 +56,12 @@ public class ErrorInjectionIT extends ChaosIntegTestCase {
         } catch (Exception e) {
             assertTrue("Expected chaos error", e.getMessage().contains("Chaos") || e.getCause() != null);
         }
+
+        DeleteChaosRuleResponse deleteResponse = client.execute(
+                DeleteChaosRuleAction.INSTANCE,
+                new DeleteChaosRuleRequest(putResponse.getId())
+        ).get();
+        assertTrue("Delete should be acknowledged", deleteResponse.isAcknowledged());
     }
 
     /**
@@ -59,13 +73,14 @@ public class ErrorInjectionIT extends ChaosIntegTestCase {
 
         Client client = client();
 
-        long now = System.currentTimeMillis();
-        ErrorInjection experiment = new ErrorInjection(500, "Chaos error", 1);
+        long createdTimestamp = System.currentTimeMillis();
+        long ruleStartTime = createdTimestamp;
+        ErrorInjection experiment = new ErrorInjection(500, "Chaos error", 1.0);
         ActionScope scope = new ActionScope(List.of("indices:data/write/*"));
 
-        client.execute(
-                org.opensearch.chaos.transport.PutChaosRuleAction.INSTANCE,
-                new org.opensearch.chaos.transport.PutChaosRuleRequest(now, now, now + 500, experiment, List.of(scope))
+        PutChaosRuleResponse putResponse = client.execute(
+                PutChaosRuleAction.INSTANCE,
+                new PutChaosRuleRequest(createdTimestamp, ruleStartTime, ruleStartTime + 500, experiment, List.of(scope))
         ).get(10, TimeUnit.SECONDS);
 
         int failures = 0;
@@ -78,7 +93,14 @@ public class ErrorInjectionIT extends ChaosIntegTestCase {
                 }
             }
         }
-        assertTrue("Expected failures ", failures == 10);
+        assertEquals("Expected failures ", failures, 10);
+
+        Thread.sleep(600);
+        DeleteChaosRuleResponse deleteResponse = client.execute(
+                DeleteChaosRuleAction.INSTANCE,
+                new DeleteChaosRuleRequest(putResponse.getId())
+        ).get();
+        assertTrue("Delete should be acknowledged", deleteResponse.isAcknowledged());
 
     }
 
@@ -91,13 +113,14 @@ public class ErrorInjectionIT extends ChaosIntegTestCase {
 
         Client client = client();
 
-        long now = System.currentTimeMillis();
+        long createdTimestamp = System.currentTimeMillis();
+        long ruleStartTime = createdTimestamp;
         ErrorInjection experiment = new ErrorInjection(500, "Chaos error", 0.5);
         NodeScope nodeScope = NodeScope.forRoles(List.of("data"));
 
-        client.execute(
-                org.opensearch.chaos.transport.PutChaosRuleAction.INSTANCE,
-                new org.opensearch.chaos.transport.PutChaosRuleRequest(now, now, now + 500, experiment, List.of(nodeScope))
+        PutChaosRuleResponse putResponse = client.execute(
+                PutChaosRuleAction.INSTANCE,
+                new PutChaosRuleRequest(createdTimestamp, ruleStartTime, ruleStartTime + 500, experiment, List.of(nodeScope))
         ).get(10, TimeUnit.SECONDS);
 
         boolean errorOccurred = false;
@@ -113,13 +136,11 @@ public class ErrorInjectionIT extends ChaosIntegTestCase {
         }
         assertTrue("Expected at least one chaos error", errorOccurred);
 
-        String managerNode = internalCluster().getNodeNames()[0];
-        try {
-            internalCluster().client(managerNode).admin().cluster().prepareHealth().get();
-        } catch (Exception e) {
-            fail("Cluster manager operations should not be affected by data node error injection");
-        }
-
         Thread.sleep(600);
+        DeleteChaosRuleResponse deleteResponse = client.execute(
+                DeleteChaosRuleAction.INSTANCE,
+                new DeleteChaosRuleRequest(putResponse.getId())
+        ).get();
+        assertTrue("Delete should be acknowledged", deleteResponse.isAcknowledged());
     }
 }

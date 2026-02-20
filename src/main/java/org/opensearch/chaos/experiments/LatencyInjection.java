@@ -54,6 +54,13 @@ public class LatencyInjection extends ChaosExperiment {
         this.threadPoolName = in.readOptionalString();
     }
 
+    LatencyInjection(long delayMs, Long jitterMs, Double sample, String threadPoolName) {
+        this.delayMs = delayMs;
+        this.jitterMs = jitterMs;
+        this.sample = sample;
+        this.threadPoolName = threadPoolName;
+    }
+
     public LatencyInjection(XContentParser parser) throws IOException {
         while (parser.nextToken() != XContentParser.Token.END_OBJECT) {
             String fieldName = parser.currentName();

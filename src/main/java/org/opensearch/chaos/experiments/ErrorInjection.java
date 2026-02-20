@@ -23,7 +23,7 @@ public class ErrorInjection extends ChaosExperiment {
     private String errorMessage;
     private Double errorRate;
 
-    public ErrorInjection(int errorCode, String errorMessage, Double errorRate) {
+    ErrorInjection(int errorCode, String errorMessage, Double errorRate) {
         this.errorCode = errorCode;
         this.errorMessage = errorMessage;
         this.errorRate = errorRate;
