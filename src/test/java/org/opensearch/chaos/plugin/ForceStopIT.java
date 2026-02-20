@@ -4,6 +4,8 @@ import com.carrotsearch.randomizedtesting.annotations.ThreadLeakScope;
 import org.opensearch.action.index.IndexResponse;
 import org.opensearch.chaos.experiments.LatencyInjection;
 import org.opensearch.chaos.scope.ActionScope;
+import org.opensearch.chaos.transport.DeleteChaosRuleAction;
+import org.opensearch.chaos.transport.DeleteChaosRuleRequest;
 import org.opensearch.chaos.transport.PutChaosRuleAction;
 import org.opensearch.chaos.transport.PutChaosRuleRequest;
 import org.opensearch.client.Client;
@@ -46,7 +48,7 @@ public class ForceStopIT extends ChaosIntegTestCase {
                 List.of(scope)
         );
         Client client = client();
-        client.execute(PutChaosRuleAction.INSTANCE, request).get();
+        var putResponse = client.execute(PutChaosRuleAction.INSTANCE, request).get();
 
         long startBefore = System.currentTimeMillis();
         client.prepareIndex("test-index").setSource("field", "value1").get();
@@ -63,5 +65,8 @@ public class ForceStopIT extends ChaosIntegTestCase {
 
         assertTrue("Indexing should be fast after force stop", durationAfter < 500);
         assertNotNull(response);
+
+        var deleteResponse = client.execute(org.opensearch.chaos.transport.DeleteChaosRuleAction.INSTANCE, new org.opensearch.chaos.transport.DeleteChaosRuleRequest(putResponse.getId())).get();
+        assertTrue(deleteResponse.isAcknowledged());
     }
 }

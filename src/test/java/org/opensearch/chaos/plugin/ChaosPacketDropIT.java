@@ -46,7 +46,7 @@ public class ChaosPacketDropIT extends OpenSearchIntegTestCase {
         parser.nextToken();
         ActionScope scope = new ActionScope(parser);
 
-        client.execute(
+        var putResponse = client.execute(
             org.opensearch.chaos.transport.PutChaosRuleAction.INSTANCE,
             new org.opensearch.chaos.transport.PutChaosRuleRequest(now, now, now + 60000, experiment, List.of(scope))
         ).get(10, TimeUnit.SECONDS);
@@ -64,6 +64,9 @@ public class ChaosPacketDropIT extends OpenSearchIntegTestCase {
         }
 
         assertTrue("Expected some packet drops", failureCount > 0 || successCount < 10);
+
+        var deleteResponse = client.execute(org.opensearch.chaos.transport.DeleteChaosRuleAction.INSTANCE, new org.opensearch.chaos.transport.DeleteChaosRuleRequest(putResponse.getId())).get();
+        assertTrue(deleteResponse.isAcknowledged());
     }
 
     public void testForceStopChaos() throws Exception {
@@ -85,7 +88,7 @@ public class ChaosPacketDropIT extends OpenSearchIntegTestCase {
         parser.nextToken();
         ActionScope scope = new ActionScope(parser);
 
-        client.execute(
+        var putResponse = client.execute(
             org.opensearch.chaos.transport.PutChaosRuleAction.INSTANCE,
             new org.opensearch.chaos.transport.PutChaosRuleRequest(now, now, now + 300000, experiment, List.of(scope))
         ).get(10, TimeUnit.SECONDS);
@@ -97,5 +100,8 @@ public class ChaosPacketDropIT extends OpenSearchIntegTestCase {
         long withChaos = System.currentTimeMillis() - start;
 
         assertTrue("Expected latency with chaos active", withChaos >= 500);
+
+        var deleteResponse = client.execute(org.opensearch.chaos.transport.DeleteChaosRuleAction.INSTANCE, new org.opensearch.chaos.transport.DeleteChaosRuleRequest(putResponse.getId())).get();
+        assertTrue(deleteResponse.isAcknowledged());
     }
 }

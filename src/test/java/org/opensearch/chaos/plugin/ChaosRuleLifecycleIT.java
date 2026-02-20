@@ -115,7 +115,8 @@ public class ChaosRuleLifecycleIT extends ChaosIntegTestCase {
         long duration = System.currentTimeMillis() - currentTime;
         assertTrue("Rule should be fast after expiration",duration < 500);
 
-        //client.execute(DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(response.getId())).get();
+        DeleteChaosRuleResponse deleteResponse = client.execute(DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(response.getId())).get();
+        assertTrue(deleteResponse.isAcknowledged());
         ensureGreen();
     }
 
@@ -163,6 +164,9 @@ public class ChaosRuleLifecycleIT extends ChaosIntegTestCase {
         client.prepareIndex("test-index").setSource("field", "value").get();
         long duration = System.currentTimeMillis() - fastStart;
         assertTrue("Request should have taken less than 500ms, and took " + duration + "ms", duration < 500);
+
+        DeleteChaosRuleResponse deleteResponse = client.execute(DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(response.getId())).get();
+        assertTrue(deleteResponse.isAcknowledged());
     }
 
     /**
@@ -189,7 +193,7 @@ public class ChaosRuleLifecycleIT extends ChaosIntegTestCase {
                 List.of(scope)
         );
         Client client = client();
-        client.execute(PutChaosRuleAction.INSTANCE, request).get();
+        PutChaosRuleResponse putResponse = client.execute(PutChaosRuleAction.INSTANCE, request).get();
 
         long startBefore = System.currentTimeMillis();
         client.prepareIndex("test-index").setSource("field", "value1").get();
@@ -207,5 +211,8 @@ public class ChaosRuleLifecycleIT extends ChaosIntegTestCase {
 
         assertTrue("Indexing should be fast after force stop", durationAfter < 500);
         assertNotNull(response);
+
+        DeleteChaosRuleResponse deleteResponse = client.execute(DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(putResponse.getId())).get();
+        assertTrue(deleteResponse.isAcknowledged());
     }
 }

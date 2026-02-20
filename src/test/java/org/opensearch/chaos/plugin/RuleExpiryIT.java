@@ -11,6 +11,8 @@ package org.opensearch.chaos.plugin;
 import org.opensearch.action.index.IndexResponse;
 import org.opensearch.chaos.experiments.LatencyInjection;
 import org.opensearch.chaos.scope.ActionScope;
+import org.opensearch.chaos.transport.DeleteChaosRuleAction;
+import org.opensearch.chaos.transport.DeleteChaosRuleRequest;
 import org.opensearch.chaos.transport.PutChaosRuleAction;
 import org.opensearch.chaos.transport.PutChaosRuleRequest;
 import org.opensearch.chaos.transport.PutChaosRuleResponse;
@@ -65,11 +67,13 @@ public class RuleExpiryIT extends ChaosIntegTestCase {
             assertTrue("Request should have taken more than 500ms due to latency injection, and took " + duration + "ms", duration > 500);
             Thread.sleep(1000);
         }
-        Thread.sleep(1000);
 
         long fastStart = System.currentTimeMillis();
         client.prepareIndex("test-index").setSource("field", "value").get();
         long duration = System.currentTimeMillis() - fastStart;
         assertTrue("Request should have taken less than 500ms, and took " + duration + "ms", duration < 500);
+
+        var deleteResponse = client.execute(DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(response.getId())).get();
+        assertTrue(deleteResponse.isAcknowledged());
     }
 }

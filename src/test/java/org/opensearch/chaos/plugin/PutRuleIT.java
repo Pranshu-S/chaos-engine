@@ -59,6 +59,7 @@ public class PutRuleIT extends ChaosIntegTestCase {
 
         String ruleId = response.getId();
         DeleteChaosRuleRequest deleteRequest = new DeleteChaosRuleRequest(ruleId);
-        client.execute(DeleteChaosRuleAction.INSTANCE, deleteRequest).get();
+        DeleteChaosRuleResponse deleteResponse = client.execute(DeleteChaosRuleAction.INSTANCE, deleteRequest).get();
+        assertTrue(deleteResponse.isAcknowledged());
     }
 }

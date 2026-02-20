@@ -11,10 +11,7 @@ package org.opensearch.chaos.plugin;
 import org.opensearch.action.index.IndexResponse;
 import org.opensearch.chaos.experiments.LatencyInjection;
 import org.opensearch.chaos.scope.ActionScope;
-import org.opensearch.chaos.transport.DeleteChaosRuleAction;
-import org.opensearch.chaos.transport.DeleteChaosRuleRequest;
-import org.opensearch.chaos.transport.PutChaosRuleAction;
-import org.opensearch.chaos.transport.PutChaosRuleRequest;
+import org.opensearch.chaos.transport.*;
 import org.opensearch.client.Client;
 import org.opensearch.chaos.scope.NodeScope;
 
@@ -60,7 +57,8 @@ public class LatencyIT extends ChaosIntegTestCase {
         assertTrue("Expected latency injection", duration >= BASE_LATENCY_MS);
         assertNotNull(response.getId());
 
-        client.execute(DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(putResponse.getId())).get();
+        DeleteChaosRuleResponse deleteResponse = client.execute(DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(putResponse.getId())).get();
+        assertTrue(deleteResponse.isAcknowledged());
         ensureGreen();
     }
 

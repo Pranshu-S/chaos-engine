@@ -62,7 +62,6 @@ public class DeleteRulesIT extends ChaosIntegTestCase {
         long duration = System.currentTimeMillis() - startTime;
         assertTrue("Expected latency less than 500ms", duration < 500);
 
-        client().execute(DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(ruleId)).get();
         ensureGreen();
     }
 }

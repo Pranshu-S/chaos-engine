@@ -17,12 +17,7 @@ import org.opensearch.chaos.transport.PutChaosRuleAction;
 import org.opensearch.chaos.transport.PutChaosRuleRequest;
 import org.opensearch.chaos.transport.PutChaosRuleResponse;
 import org.opensearch.client.Client;
-import org.opensearch.common.settings.Settings;
-import org.opensearch.plugins.Plugin;
-import org.opensearch.test.OpenSearchIntegTestCase;
 
-import java.util.Collection;
-import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
@@ -37,11 +32,6 @@ import org.apache.logging.log4j.Logger;
  */
 
 public class PacketDropIT extends ChaosIntegTestCase {
-
-    @Override
-    protected Collection<Class<? extends Plugin>> nodePlugins() {
-        return Collections.singletonList(ChaosPlugin.class);
-    }
 
     /**
      * Tests packet drop injection with 50% drop rate on write requests.

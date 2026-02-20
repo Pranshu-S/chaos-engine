@@ -46,7 +46,7 @@ public class ChaosEngineIT extends OpenSearchIntegTestCase {
         parser.nextToken();
         ActionScope scope = new ActionScope(parser);
 
-        client.execute(
+        var putResponse = client.execute(
             org.opensearch.chaos.transport.PutChaosRuleAction.INSTANCE,
             new org.opensearch.chaos.transport.PutChaosRuleRequest(now, now, now + 60000, experiment, List.of(scope))
         ).get(10, TimeUnit.SECONDS);
@@ -58,6 +58,8 @@ public class ChaosEngineIT extends OpenSearchIntegTestCase {
         assertTrue("Expected latency injection", duration >= 500);
         assertNotNull(response.getId());
 
+        var deleteResponse = client.execute(org.opensearch.chaos.transport.DeleteChaosRuleAction.INSTANCE, new org.opensearch.chaos.transport.DeleteChaosRuleRequest(putResponse.getId())).get();
+        assertTrue(deleteResponse.isAcknowledged());
     }
 
     public void testErrorInjection() throws Exception {
@@ -75,7 +77,7 @@ public class ChaosEngineIT extends OpenSearchIntegTestCase {
         parser.nextToken();
         ActionScope scope = new ActionScope(parser);
 
-        client.execute(
+        var putResponse = client.execute(
             org.opensearch.chaos.transport.PutChaosRuleAction.INSTANCE,
             new org.opensearch.chaos.transport.PutChaosRuleRequest(now, now, now + 60000, experiment, List.of(scope))
         ).get(10, TimeUnit.SECONDS);
@@ -86,5 +88,8 @@ public class ChaosEngineIT extends OpenSearchIntegTestCase {
         } catch (Exception e) {
             assertTrue("Expected chaos error", e.getMessage().contains("Chaos") || e.getCause() != null);
         }
+
+        var deleteResponse = client.execute(org.opensearch.chaos.transport.DeleteChaosRuleAction.INSTANCE, new org.opensearch.chaos.transport.DeleteChaosRuleRequest(putResponse.getId())).get();
+        assertTrue(deleteResponse.isAcknowledged());
     }
 }
