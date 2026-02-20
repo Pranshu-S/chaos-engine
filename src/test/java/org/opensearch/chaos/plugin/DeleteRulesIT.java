@@ -64,4 +64,45 @@ public class DeleteRulesIT extends ChaosIntegTestCase {
 
         ensureGreen();
     }
+
+    /**
+     * Tests deleting a rule that does not exist.
+     * Verifies that the response is not acknowledged.
+     */
+    public void testDeleteNonExistentRule() throws Exception {
+        DeleteChaosRuleResponse response = client().execute(
+                DeleteChaosRuleAction.INSTANCE,
+                new DeleteChaosRuleRequest("non-existent-rule-id")
+        ).get();
+        assertFalse("Deleting non-existent rule should not be acknowledged", response.isAcknowledged());
+    }
+
+    /**
+     * Tests deleting a rule that has already expired.
+     * Verifies that expired rules can be successfully removed from cluster state.
+     */
+    public void testDeleteExpiredRule() throws Exception {
+        LatencyInjection latency = new LatencyInjection(500L, null, null, null);
+        ActionScope scope = new ActionScope(List.of("indices:data/write/*"));
+
+        long past = System.currentTimeMillis() - TimeUnit.SECONDS.toMillis(20);
+        PutChaosRuleRequest request = new PutChaosRuleRequest(
+                past,
+                past,
+                past + TimeUnit.SECONDS.toMillis(5),
+                latency,
+                List.of(scope)
+        );
+        PutChaosRuleResponse putResponse = client().execute(PutChaosRuleAction.INSTANCE, request).get();
+        assertNotNull("Put response should not be null", putResponse);
+
+        String ruleId = putResponse.getId();
+
+        DeleteChaosRuleResponse deleteResponse = client().execute(
+                DeleteChaosRuleAction.INSTANCE,
+                new DeleteChaosRuleRequest(putResponse.getId())
+        ).get();
+        assertTrue("Deleting an expired rule should be acknowledged", deleteResponse.isAcknowledged());
+        client().execute(DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(ruleId));
+    }
 }

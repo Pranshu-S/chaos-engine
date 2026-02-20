@@ -15,7 +15,9 @@ import org.opensearch.chaos.transport.*;
 import org.opensearch.client.Client;
 import org.opensearch.chaos.scope.NodeScope;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 import static org.opensearch.test.hamcrest.OpenSearchAssertions.assertAcked;
@@ -82,14 +84,18 @@ public class LatencyIT extends ChaosIntegTestCase {
                 PutChaosRuleAction.INSTANCE, new PutChaosRuleRequest(createdTimestamp, ruleStartTime, ruleStartTime + 60000, experiment, List.of(scope))
         ).get(10, TimeUnit.SECONDS);
 
+        Set<Long> latencies = new HashSet<>();
+
         for (int i = 0; i < 5; i++) {
             long start = System.currentTimeMillis();
             client.prepareIndex("test-index").setSource("field", "value").get();
             long time = System.currentTimeMillis() - start;
             assertTrue("Expected latency injection due to jitter", time >= BASE_LATENCY_MS && time <= MAX_LATENCY_WITH_JITTER_MS);
+            latencies.add(time);
         }
-
-        client.execute(DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(putResponse.getId())).get();
+        assertTrue("Expected multiple Latency values", latencies.size() > 1);
+        DeleteChaosRuleResponse deleteResponse = client.execute(DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(putResponse.getId())).get();
+        assertTrue(deleteResponse.isAcknowledged());
     }
 
     /**
@@ -121,7 +127,8 @@ public class LatencyIT extends ChaosIntegTestCase {
         }
         assertTrue("Expected delayed requests", delayed == 5);
 
-        client.execute(DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(putResponse.getId())).get();
+        DeleteChaosRuleResponse deleteResponse = client.execute(DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(putResponse.getId())).get();
+        assertTrue(deleteResponse.isAcknowledged());
     }
 
     /**
@@ -158,6 +165,7 @@ public class LatencyIT extends ChaosIntegTestCase {
         assertTrue("Cluster manager node operations should not be delayed", managerDuration < BASE_LATENCY_MS);
 
 
-        client.execute(DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(putResponse.getId())).get();
+        DeleteChaosRuleResponse deleteResponse = client.execute(DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(putResponse.getId())).get();
+        assertTrue(deleteResponse.isAcknowledged());
     }
 }
