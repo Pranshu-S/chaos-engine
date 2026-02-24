@@ -40,8 +40,4 @@ public class PutChaosRuleResponse extends ActionResponse implements ToXContentOb
   public String getId() {
     return id;
   }
-
-    public String getRuleId() {
-      return id;
-    }
 }

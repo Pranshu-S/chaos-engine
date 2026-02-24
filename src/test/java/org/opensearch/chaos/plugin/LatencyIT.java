@@ -17,8 +17,8 @@ import org.opensearch.action.index.IndexResponse;
 import org.opensearch.chaos.experiments.LatencyInjection;
 import org.opensearch.chaos.scope.ActionScope;
 import org.opensearch.chaos.scope.NodeScope;
-import org.opensearch.chaos.transport.PutChaosRuleAction;
 import org.opensearch.chaos.transport.PutChaosRuleRequest;
+import org.opensearch.chaos.transport.PutChaosRuleResponse;
 import org.opensearch.client.Client;
 
 /**
@@ -45,22 +45,23 @@ public class LatencyIT extends ChaosIntegTestCase {
 
     ActionScope scope = new ActionScope(List.of("indices:data/write/*"));
 
-    client.execute(
-        PutChaosRuleAction.INSTANCE,
-        new PutChaosRuleRequest(
-            createdTimestamp, ruleStartTime, ruleStartTime + 2000, experiment, List.of(scope))).actionGet();
+    PutChaosRuleResponse response =
+        createChaosRule(
+            new PutChaosRuleRequest(
+                createdTimestamp, ruleStartTime, ruleStartTime + 2000, experiment, List.of(scope)));
 
     long start = System.currentTimeMillis();
-    IndexResponse response = client.prepareIndex("test-index").setSource("field", "value").get();
+    IndexResponse indexResponse =
+        client.prepareIndex("test-index").setSource("field", "value").get();
     long duration = System.currentTimeMillis() - start;
 
     assertTrue("Expected latency injection", duration >= BASE_LATENCY_MS);
-    assertNotNull(response.getId());
+    assertNotNull(indexResponse.getId());
 
     Thread.sleep(2500);
 
     start = System.currentTimeMillis();
-    response = client.prepareIndex("test-index").setSource("field", "value").get();
+    client.prepareIndex("test-index").setSource("field", "value").get();
     duration = System.currentTimeMillis() - start;
     assertTrue("Should be fast after rule expiration", duration < BASE_LATENCY_MS);
   }
@@ -82,10 +83,14 @@ public class LatencyIT extends ChaosIntegTestCase {
 
     ActionScope scope = new ActionScope(List.of("indices:data/write/*"));
 
-    client.execute(
-        PutChaosRuleAction.INSTANCE,
-        new PutChaosRuleRequest(
-            createdTimestamp, ruleStartTime, ruleStartTime + 10000, experiment, List.of(scope))).actionGet();
+    PutChaosRuleResponse response =
+        createChaosRule(
+            new PutChaosRuleRequest(
+                createdTimestamp,
+                ruleStartTime,
+                ruleStartTime + 10000,
+                experiment,
+                List.of(scope)));
 
     Thread.sleep(2000);
 
@@ -127,10 +132,10 @@ public class LatencyIT extends ChaosIntegTestCase {
 
     ActionScope scope = new ActionScope(List.of("indices:data/write/*"));
 
-    client.execute(
-        PutChaosRuleAction.INSTANCE,
-        new PutChaosRuleRequest(
-            createdTimestamp, ruleStartTime, ruleStartTime + 2000, experiment, List.of(scope))).actionGet();
+    PutChaosRuleResponse response =
+        createChaosRule(
+            new PutChaosRuleRequest(
+                createdTimestamp, ruleStartTime, ruleStartTime + 2000, experiment, List.of(scope)));
 
     // Allow cluster state to propagate to all nodes
     Thread.sleep(500);
@@ -142,8 +147,7 @@ public class LatencyIT extends ChaosIntegTestCase {
       client.prepareIndex("test-index").setSource("field", "value").get();
       if (System.currentTimeMillis() - start >= BASE_LATENCY_MS) delayed++;
     }
-    assertTrue("Expected delayed requests", delayed > 0);
-
+    assertEquals("All requests should be delayed with 100% sample rate", 5, delayed);
     Thread.sleep(3000);
     ensureGreen();
 
@@ -167,17 +171,18 @@ public class LatencyIT extends ChaosIntegTestCase {
 
     NodeScope scope = NodeScope.forRoles(List.of("data"));
 
-    client.execute(
-        PutChaosRuleAction.INSTANCE,
-        new PutChaosRuleRequest(
-            createdTimestamp, ruleStartTime, ruleStartTime + 2000, experiment, List.of(scope))).actionGet();
+    PutChaosRuleResponse response =
+        createChaosRule(
+            new PutChaosRuleRequest(
+                createdTimestamp, ruleStartTime, ruleStartTime + 2000, experiment, List.of(scope)));
 
     long start = System.currentTimeMillis();
-    IndexResponse response = client.prepareIndex("test-index").setSource("field", "value").get();
+    IndexResponse indexResponse =
+        client.prepareIndex("test-index").setSource("field", "value").get();
     long duration = System.currentTimeMillis() - start;
 
     assertTrue("Expected latency injection", duration >= BASE_LATENCY_MS);
-    assertNotNull(response.getId());
+    assertNotNull(indexResponse.getId());
 
     long managerStart = System.currentTimeMillis();
     client().admin().cluster().prepareHealth().get();
@@ -188,7 +193,7 @@ public class LatencyIT extends ChaosIntegTestCase {
     Thread.sleep(2500);
 
     start = System.currentTimeMillis();
-    response = client.prepareIndex("test-index").setSource("field", "value").get();
+    client.prepareIndex("test-index").setSource("field", "value").get();
     duration = System.currentTimeMillis() - start;
     assertTrue("Should be fast after rule expiration", duration < BASE_LATENCY_MS);
   }

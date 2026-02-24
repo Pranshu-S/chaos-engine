@@ -11,8 +11,6 @@ package org.opensearch.chaos.plugin;
 import static org.opensearch.test.hamcrest.OpenSearchAssertions.assertAcked;
 
 import java.util.List;
-import java.util.concurrent.TimeUnit;
-
 import org.opensearch.action.index.IndexResponse;
 import org.opensearch.chaos.experiments.ErrorInjection;
 import org.opensearch.chaos.scope.ActionScope;

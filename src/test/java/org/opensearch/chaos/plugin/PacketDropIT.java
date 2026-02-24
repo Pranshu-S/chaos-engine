@@ -14,9 +14,6 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 import org.opensearch.chaos.experiments.PacketDropInjection;
 import org.opensearch.chaos.scope.ActionScope;
-import org.opensearch.chaos.transport.DeleteChaosRuleAction;
-import org.opensearch.chaos.transport.DeleteChaosRuleRequest;
-import org.opensearch.chaos.transport.PutChaosRuleAction;
 import org.opensearch.chaos.transport.PutChaosRuleRequest;
 import org.opensearch.chaos.transport.PutChaosRuleResponse;
 import org.opensearch.client.Client;
@@ -44,16 +41,13 @@ public class PacketDropIT extends ChaosIntegTestCase {
     ActionScope scope = new ActionScope(List.of("indices:data/write/*"));
 
     PutChaosRuleResponse response =
-        client
-            .execute(
-                PutChaosRuleAction.INSTANCE,
-                new PutChaosRuleRequest(
-                    createdTimestamp,
-                    ruleStartTime,
-                    ruleStartTime + 60000,
-                    experiment,
-                    List.of(scope)))
-            .get(10, TimeUnit.SECONDS);
+        createChaosRule(
+            new PutChaosRuleRequest(
+                createdTimestamp,
+                ruleStartTime,
+                ruleStartTime + 10000,
+                experiment,
+                List.of(scope)));
 
     int successCount = 0;
     int failureCount = 0;
@@ -72,9 +66,8 @@ public class PacketDropIT extends ChaosIntegTestCase {
       }
     }
 
-    client
-        .execute(DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(response.getId()))
-        .get();
+    Thread.sleep(10000);
+
     assertTrue(
         "Expected some failures, got success=" + successCount + ", failures=" + failureCount,
         failureCount > 0);

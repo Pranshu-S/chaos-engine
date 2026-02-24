@@ -9,11 +9,17 @@
 package org.opensearch.chaos.plugin;
 
 import com.carrotsearch.randomizedtesting.annotations.ThreadLeakScope;
-
-import java.util.*;
-
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
 import org.junit.After;
 import org.opensearch.chaos.transport.*;
+import org.opensearch.chaos.transport.DeleteChaosRuleAction;
+import org.opensearch.chaos.transport.DeleteChaosRuleRequest;
+import org.opensearch.chaos.transport.PutChaosRuleAction;
+import org.opensearch.chaos.transport.PutChaosRuleRequest;
+import org.opensearch.chaos.transport.PutChaosRuleResponse;
 import org.opensearch.common.settings.Settings;
 import org.opensearch.plugins.Plugin;
 import org.opensearch.test.OpenSearchIntegTestCase;

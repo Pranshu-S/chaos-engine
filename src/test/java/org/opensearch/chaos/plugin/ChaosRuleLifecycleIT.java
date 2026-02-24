@@ -59,7 +59,10 @@ public class ChaosRuleLifecycleIT extends ChaosIntegTestCase {
     assertNotNull("ChaosMetadata should exist", meta);
 
     ChaosRule rule =
-        meta.getRules().stream().filter(r -> r.getId().equals(response.getId())).findFirst().orElse(null);
+        meta.getRules().stream()
+            .filter(r -> r.getId().equals(response.getId()))
+            .findFirst()
+            .orElse(null);
     assertNotNull("Rule should exist in cluster state", rule);
     assertEquals(ruleStartTime, rule.getStartTimestamp());
     assertEquals(ruleEndTime, rule.getEndTimestamp());
@@ -145,9 +148,10 @@ public class ChaosRuleLifecycleIT extends ChaosIntegTestCase {
     assertTrue("Rule should be fast after expiration", duration < 500);
 
     DeleteChaosRuleResponse deleteResponse =
-        client.execute(DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(response.getId())).get();
+        client
+            .execute(DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(response.getId()))
+            .get();
     assertTrue("Rule should be deleted after expiration", deleteResponse.isAcknowledged());
-
   }
 
   /**
@@ -192,7 +196,9 @@ public class ChaosRuleLifecycleIT extends ChaosIntegTestCase {
         "Request should have taken less than 500ms, and took " + duration + "ms", duration < 500);
 
     DeleteChaosRuleResponse deleteResponse =
-        client.execute(DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(response.getId())).get();
+        client
+            .execute(DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(response.getId()))
+            .get();
     assertTrue("Rule should be deleted", deleteResponse.isAcknowledged());
   }
 
@@ -241,7 +247,9 @@ public class ChaosRuleLifecycleIT extends ChaosIntegTestCase {
     assertTrue("Should be fast again after rule expiration", duration < 500);
 
     DeleteChaosRuleResponse deleteResponse =
-        client.execute(DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(response.getId())).get();
+        client
+            .execute(DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(response.getId()))
+            .get();
     assertTrue("Rule should be deleted", deleteResponse.isAcknowledged());
   }
 
@@ -259,7 +267,7 @@ public class ChaosRuleLifecycleIT extends ChaosIntegTestCase {
 
     long createdTimestamp = System.currentTimeMillis();
     long ruleStartTime = createdTimestamp;
-    long ruleEndTime = ruleStartTime + TimeUnit.SECONDS.toMillis(2);
+    long ruleEndTime = ruleStartTime + TimeUnit.SECONDS.toMillis(10);
 
     PutChaosRuleRequest request =
         new PutChaosRuleRequest(
@@ -279,14 +287,17 @@ public class ChaosRuleLifecycleIT extends ChaosIntegTestCase {
     Thread.sleep(2000);
 
     long startAfter = System.currentTimeMillis();
-    IndexResponse indexResponse = client.prepareIndex("test-index").setSource("field", "value2").get();
+    IndexResponse indexResponse =
+        client.prepareIndex("test-index").setSource("field", "value2").get();
     long durationAfter = System.currentTimeMillis() - startAfter;
 
     assertTrue("Indexing should be fast after force stop", durationAfter < 500);
     assertNotNull(indexResponse);
 
     DeleteChaosRuleResponse deleteResponse =
-        client.execute(DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(response.getId())).get();
+        client
+            .execute(DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(response.getId()))
+            .get();
     assertTrue("Rule should be deleted", deleteResponse.isAcknowledged());
   }
 
@@ -312,9 +323,9 @@ public class ChaosRuleLifecycleIT extends ChaosIntegTestCase {
 
     String ruleId = response.getId();
 
-    DeleteChaosRuleResponse deleteresponse =
+    DeleteChaosRuleResponse deleteResponse =
         client().execute(DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(ruleId)).get();
-    assertTrue("Rule should be deleted", deleteresponse.isAcknowledged());
+    assertTrue("Rule should be deleted", deleteResponse.isAcknowledged());
 
     Thread.sleep(5000);
 
@@ -354,10 +365,8 @@ public class ChaosRuleLifecycleIT extends ChaosIntegTestCase {
 
     DeleteChaosRuleResponse deleteResponse =
         client()
-            .execute(
-                DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(response.getId()))
+            .execute(DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(response.getId()))
             .get();
     assertTrue("Deleting an expired rule should be acknowledged", deleteResponse.isAcknowledged());
-    client().execute(DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(ruleId));
   }
 }
