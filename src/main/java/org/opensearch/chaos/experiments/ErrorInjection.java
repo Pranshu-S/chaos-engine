@@ -89,4 +89,14 @@ public class ErrorInjection extends ChaosExperiment {
         if (errorRate != null) builder.field("error_rate", errorRate);
         return builder;
     }
+
+    @Override
+    public void applyToBlob(String blobName) throws Exception {
+        double errorProbability = Math.random();
+        if (errorRate != null && errorProbability > errorRate) {
+            return;
+        }
+        log.info("Injecting error {} into blob: {}", errorCode, blobName);
+        throw new IOException("CHAOS: blob error " + errorCode + ": " + errorMessage + " for " + blobName);
+    }
 }

@@ -119,4 +119,14 @@ public class CPUBurnInjection extends ChaosExperiment {
         builder.field("duration_ms", durationMs);
         return builder;
     }
+
+    @Override
+    public void applyToBlob(String blobName) throws Exception {
+        log.info("Applying CPU burn to blob: {}", blobName);
+        long startTime = System.currentTimeMillis();
+        while (System.currentTimeMillis() - startTime < durationMs) {
+            // Busy wait to consume CPU
+        }
+        log.info("Completed CPU burn on blob: {}", blobName);
+    }
 }

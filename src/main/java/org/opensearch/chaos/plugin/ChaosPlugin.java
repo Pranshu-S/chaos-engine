@@ -165,14 +165,15 @@ public class ChaosPlugin extends Plugin implements ActionPlugin, NetworkPlugin, 
                 new RestStartTraceAction(traceService),
                 new RestListTracesAction(traceService),
                 new RestGetTraceAction(traceService),
-                new RestStopTraceAction(traceService)
+                new RestStopTraceAction(traceService),
+                new RestListExperimentsAction()
         );
     }
 
     @Override
     public List<BlobContainerInterceptor> getBlobContainerInterceptors() {
         logger.info("ChaosPlugin: getBlobContainerInterceptors() called");
-        ChaosBlobInterceptor interceptor = new ChaosBlobInterceptor(chaosService);
+        ChaosBlobInterceptor interceptor = new ChaosBlobInterceptor(chaosService, threadPool);
         logger.info("ChaosPlugin: Returning ChaosBlobInterceptor instance");
         return List.of(interceptor);
     }

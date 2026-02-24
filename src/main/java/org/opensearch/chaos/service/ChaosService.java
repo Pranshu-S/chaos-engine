@@ -78,10 +78,6 @@ public class ChaosService implements ClusterStateListener {
             }
 
             for (ChaosRule rule : meta.getRules()) {
-//                if (!rule.isActive()) {
-//                    log.info("Deleting expired chaos rule: {}", rule.getId());
-//                    client.execute(DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(rule.getId()));
-//                }
                 if (System.currentTimeMillis() > rule.getEndTimestamp()) {
                     log.info("Deleting expired chaos rule: {}", rule.getId());
                     client.execute(DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(rule.getId()));

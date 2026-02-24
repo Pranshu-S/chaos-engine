@@ -95,4 +95,18 @@ public class MemoryPressureInjection extends ChaosExperiment {
         builder.field("hold_duration_ms", holdDurationMs);
         return builder;
     }
+
+    @Override
+    public void applyToBlob(String blobName) throws Exception {
+        log.info("Applying memory pressure to blob: {}", blobName);
+        byte[] memory = new byte[(int) (memoryToConsumeMB * 1024 * 1024)];
+        synchronized (memoryHolders) {
+            memoryHolders.add(memory);
+        }
+        Thread.sleep(holdDurationMs);
+        synchronized (memoryHolders) {
+            memoryHolders.remove(memory);
+        }
+        log.info("Completed memory pressure on blob: {}", blobName);
+    }
 }

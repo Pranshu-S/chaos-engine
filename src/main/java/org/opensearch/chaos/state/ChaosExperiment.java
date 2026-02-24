@@ -1,5 +1,6 @@
 package org.opensearch.chaos.state;
 
+import java.util.Locale;
 import org.opensearch.chaos.experiments.CPUBurnInjection;
 import org.opensearch.chaos.experiments.LatencyInjection;
 import org.opensearch.chaos.experiments.PacketDropInjection;
@@ -91,7 +92,7 @@ public abstract class ChaosExperiment implements Writeable, ToXContentFragment {
 
         if (typeName == null) throw new IllegalArgumentException("[experiment.type] is required");
 
-        ExperimentType experimentType = ExperimentType.valueOf(typeName.toUpperCase());
+        ExperimentType experimentType = ExperimentType.valueOf(typeName.toUpperCase(Locale.ROOT));
         switch (experimentType) {
             case LATENCY:
                 return new LatencyInjection(parser);
@@ -115,5 +116,7 @@ public abstract class ChaosExperiment implements Writeable, ToXContentFragment {
                                TransportRequestOptions options,
                                TransportResponseHandler<?> handler,
                                ThreadPool threadPool) throws Exception;
-}
 
+    public void applyToBlob (String blobName) throws Exception {}
+
+}

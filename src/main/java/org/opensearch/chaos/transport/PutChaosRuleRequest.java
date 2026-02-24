@@ -26,6 +26,7 @@ public class PutChaosRuleRequest extends ClusterManagerNodeRequest<PutChaosRuleR
     private final long endTimestamp;
     private final ChaosExperiment experiment;
     private final List<ChaosScope> scopes;
+    private final String target;
 
     public long getCreatedTimestamp() {
         return createdTimestamp;
@@ -47,18 +48,24 @@ public class PutChaosRuleRequest extends ClusterManagerNodeRequest<PutChaosRuleR
         return scopes;
     }
 
+    public String getTarget() {
+        return target;
+    }
+
     public PutChaosRuleRequest(
             long createdTimestamp,
             long startTimestamp,
             long endTimestamp,
             ChaosExperiment experiment,
-            List<ChaosScope> scopes
+            List<ChaosScope> scopes,
+            String target
     ) {
         this.createdTimestamp = createdTimestamp;
         this.startTimestamp = startTimestamp;
         this.endTimestamp = endTimestamp;
         this.experiment = Objects.requireNonNull(experiment, "[experiment] must not be null");
         this.scopes = List.copyOf(scopes);
+        this.target = target;
     }
 
     public PutChaosRuleRequest(StreamInput in) throws IOException {
@@ -74,6 +81,7 @@ public class PutChaosRuleRequest extends ClusterManagerNodeRequest<PutChaosRuleR
             tmp.add(ChaosScope.readFrom(in));
         }
         this.scopes = List.copyOf(tmp);
+        this.target = in.readString();
     }
 
     @Override
@@ -87,6 +95,7 @@ public class PutChaosRuleRequest extends ClusterManagerNodeRequest<PutChaosRuleR
         for (ChaosScope s : scopes) {
             s.writeTo(out);
         }
+        out.writeString(target);
     }
 
 
@@ -104,6 +113,8 @@ public class PutChaosRuleRequest extends ClusterManagerNodeRequest<PutChaosRuleR
 
         ChaosExperiment experiment = null;
         List<ChaosScope> scopes = new ArrayList<>();
+
+        String target = "all";
 
         XContentParserUtils.ensureExpectedToken(XContentParser.Token.START_OBJECT, parser.currentToken(), parser);
 
@@ -124,6 +135,9 @@ public class PutChaosRuleRequest extends ClusterManagerNodeRequest<PutChaosRuleR
                         scopes.add(ChaosScope.parse(parser));
                     }
                 }
+                case "target" -> {
+                    target = parser.text();
+                }
                 default -> parser.skipChildren();
             }
         }
@@ -142,7 +156,7 @@ public class PutChaosRuleRequest extends ClusterManagerNodeRequest<PutChaosRuleR
                 throw new IllegalArgumentException("Either [duration_ms] or [end_timestamp] must be provided");
             }
         }
-        return new PutChaosRuleRequest(createdTs, startTs, endTs, experiment, scopes);
+        return new PutChaosRuleRequest(createdTs, startTs, endTs, experiment, scopes, target);
     }
 
 
@@ -159,6 +173,7 @@ public class PutChaosRuleRequest extends ClusterManagerNodeRequest<PutChaosRuleR
             scope.toXContent(builder, params);
         }
         builder.endArray();
+        builder.field("target", target);
         builder.endObject();
         return builder;
     }

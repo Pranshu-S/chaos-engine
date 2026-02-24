@@ -38,36 +38,16 @@ public class ChaosTransportInterceptor implements TransportInterceptor {
                 try {
                     Runnable proceed = () -> sender.sendRequest(connection, action, request, options, handler);
                     
-//                    for (var rule : chaosService.getActiveRules()) {
-//                        var scopes = rule.getActiveScopes();
-//                        if (scopes != null && !scopes.isEmpty() &&
-//                                scopes.stream().allMatch(s -> s.matches(action, connection.getNode()))) {
-//                            proceed = rule.getExperiment().apply(proceed, action, connection, request, options, handler, threadPool);
-//                            break;
-//                        }
-//                    }
-
                     for (var rule : chaosService.getActiveRules()) {
-                        log.info("Checking rule {} for action {}, isActive={}, startTime={}, currentTime={}",
-                                rule.getId(), action, rule.isActive(), rule.getStartTimestamp(), System.currentTimeMillis());
-
-                        if (!rule.isActive()) {
-                            continue;
-                        }
-                        var scopes = rule.getScopes();
-                        log.info("Rule {} is active, checking scopes for action {}", rule.getId(), action);
-
+                        String target = rule.getTarget();
+                        if ("blob".equals(target)) continue;
+                        var scopes = rule.getActiveScopes();
                         if (scopes != null && !scopes.isEmpty() &&
-                                scopes.stream().allMatch(s -> s.matches(action, connection.getNode()))) {
-                            log.info("Applying chaos experiment for action {}", action);
+                                scopes.stream().allMatch(s -> s.matches(action, connection.getNode(), null))) {
                             proceed = rule.getExperiment().apply(proceed, action, connection, request, options, handler, threadPool);
                             break;
-                        } else {
-                            log.info("Scopes did not match for action {}", action);
                         }
                     }
-
-
                     proceed.run();
 
                 } catch (Exception e) {

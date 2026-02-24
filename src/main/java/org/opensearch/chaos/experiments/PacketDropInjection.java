@@ -90,4 +90,14 @@ public class PacketDropInjection extends ChaosExperiment {
         builder.field("drop_responses", dropResponses);
         return builder;
     }
+
+    @Override
+    public void applyToBlob(String blobName) {
+        log.info("Applying packet drop on: {}", blobName);
+        double dropProbability = Math.random();
+        if(dropProbability > dropRate) {
+            return;
+        }
+        log.info("Dropping packets on: {}", blobName);
+    }
 }

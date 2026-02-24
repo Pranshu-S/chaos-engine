@@ -1,5 +1,6 @@
 package org.opensearch.chaos.experiments;
 
+import java.util.Locale;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.opensearch.chaos.state.ChaosExperiment;
@@ -131,12 +132,25 @@ public class LatencyInjection extends ChaosExperiment {
 
     @Override
     public XContentBuilder toXContent(XContentBuilder builder, Params params) throws IOException {
-        builder.field("type", ExperimentType.LATENCY.toString().toLowerCase());
+        builder.field("type", ExperimentType.LATENCY.toString().toLowerCase(Locale.ROOT));
         builder.field("delay_ms", delayMs);
         if (jitterMs != null) builder.field("jitter_ms", jitterMs);
         if (sample != null) builder.field("sample", sample);
         if (threadPoolName != null) builder.field("thread_pool", threadPoolName);
         return builder;
+    }
+
+    @Override
+    public void applyToBlob (String blobName) throws Exception{
+        double randomSample = Math.random();
+        if (sample != null && randomSample > sample) {
+            return;
+        }
+        long jitter = (jitterMs != null && jitterMs > 0) ? (long) (Math.random() * jitterMs) : 0;
+        long totalDelay = delayMs + jitter;
+        log.info("Injecting {}ms blob latency on : {}", totalDelay, blobName);
+        Thread.sleep(totalDelay);
+        log.info("Delayed response on {}", blobName);
     }
 }
 
