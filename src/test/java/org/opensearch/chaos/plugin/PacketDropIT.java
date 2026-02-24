@@ -1,4 +1,3 @@
-
 /*
  * SPDX-License-Identifier: Apache-2.0
  *
@@ -9,7 +8,10 @@
 
 package org.opensearch.chaos.plugin;
 
-import com.carrotsearch.randomizedtesting.annotations.ThreadLeakScope;
+import static org.opensearch.test.hamcrest.OpenSearchAssertions.assertAcked;
+
+import java.util.List;
+import java.util.concurrent.TimeUnit;
 import org.opensearch.chaos.experiments.PacketDropInjection;
 import org.opensearch.chaos.scope.ActionScope;
 import org.opensearch.chaos.transport.DeleteChaosRuleAction;
@@ -19,59 +21,62 @@ import org.opensearch.chaos.transport.PutChaosRuleRequest;
 import org.opensearch.chaos.transport.PutChaosRuleResponse;
 import org.opensearch.client.Client;
 
-import java.util.List;
-import java.util.concurrent.TimeUnit;
-
-import static org.opensearch.test.hamcrest.OpenSearchAssertions.assertAcked;
-
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
-
 /**
- * Integration tests for packet drop injection functionality in the Chaos Engine.
- * Tests network packet loss simulation to verify system resilience under unreliable network conditions.
+ * Integration tests for packet drop injection functionality in the Chaos Engine. Tests network
+ * packet loss simulation to verify system resilience under unreliable network conditions.
  */
-
 public class PacketDropIT extends ChaosIntegTestCase {
 
-    /**
-     * Tests packet drop injection with 50% drop rate on write requests.
-     * Verifies that some requests fail due to simulated packet loss.
-     */
-    public void testPacketDropInjection() throws Exception {
-        assertAcked(prepareCreate("test-index"));
-        ensureGreen();
+  /**
+   * Tests packet drop injection with 50% drop rate on write requests. Verifies that some requests
+   * fail due to simulated packet loss.
+   */
+  public void testPacketDropInjection() throws Exception {
+    assertAcked(prepareCreate("test-index"));
+    ensureGreen();
 
-        Client client = client();
+    Client client = client();
 
-        long createdTimestamp = System.currentTimeMillis();
-        long ruleStartTime = createdTimestamp;
+    long createdTimestamp = System.currentTimeMillis();
+    long ruleStartTime = createdTimestamp;
 
-        PacketDropInjection experiment = new PacketDropInjection(0.5, true, false);
-        ActionScope scope = new ActionScope(List.of("indices:data/write/*"));
+    PacketDropInjection experiment = new PacketDropInjection(0.5, true, false);
+    ActionScope scope = new ActionScope(List.of("indices:data/write/*"));
 
-        PutChaosRuleResponse response = client.execute(
+    PutChaosRuleResponse response =
+        client
+            .execute(
                 PutChaosRuleAction.INSTANCE,
-                new PutChaosRuleRequest(createdTimestamp, ruleStartTime, ruleStartTime + 60000, experiment, List.of(scope))
-        ).get(10, TimeUnit.SECONDS);
+                new PutChaosRuleRequest(
+                    createdTimestamp,
+                    ruleStartTime,
+                    ruleStartTime + 60000,
+                    experiment,
+                    List.of(scope)))
+            .get(10, TimeUnit.SECONDS);
 
-        int successCount = 0;
-        int failureCount = 0;
+    int successCount = 0;
+    int failureCount = 0;
 
-        for(int i = 0; i < 20; i++) {
-            try {
-                client.prepareIndex("test-index").setId(String.valueOf(i)).setSource("field", "value" + i).execute().get(5, TimeUnit.SECONDS);
-                successCount++;
-            } catch(Exception e) {
-                failureCount++;
-            }
-        }
-
-        client.execute(
-                DeleteChaosRuleAction.INSTANCE,
-                new DeleteChaosRuleRequest(response.getId())
-        ).get();
-        assertTrue("Expected some failures, got success=" + successCount + ", failures=" + failureCount,
-                failureCount > 0);
+    for (int i = 0; i < 20; i++) {
+      try {
+        client
+            .prepareIndex("test-index")
+            .setId(String.valueOf(i))
+            .setSource("field", "value" + i)
+            .execute()
+            .get(5, TimeUnit.SECONDS);
+        successCount++;
+      } catch (Exception e) {
+        failureCount++;
+      }
     }
+
+    client
+        .execute(DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(response.getId()))
+        .get();
+    assertTrue(
+        "Expected some failures, got success=" + successCount + ", failures=" + failureCount,
+        failureCount > 0);
+  }
 }
