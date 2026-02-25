@@ -1,25 +1,24 @@
 package org.opensearch.chaos.transport;
 
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
 import org.opensearch.action.ActionRequestValidationException;
 import org.opensearch.action.support.clustermanager.ClusterManagerNodeRequest;
 import org.opensearch.chaos.state.ChaosExperiment;
 import org.opensearch.chaos.state.ChaosScope;
 import org.opensearch.core.common.io.stream.StreamInput;
 import org.opensearch.core.common.io.stream.StreamOutput;
-import org.opensearch.core.xcontent.XContentParser;
-import org.opensearch.core.xcontent.XContentParserUtils;
 import org.opensearch.core.xcontent.ToXContentObject;
 import org.opensearch.core.xcontent.XContentBuilder;
+import org.opensearch.core.xcontent.XContentParser;
+import org.opensearch.core.xcontent.XContentParserUtils;
 
-import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
-
-/**
- * Transport request to create a new {@link org.opensearch.chaos.state.ChaosRule}.
- */
-public class PutChaosRuleRequest extends ClusterManagerNodeRequest<PutChaosRuleRequest> implements ToXContentObject {
+/** Transport request to create a new {@link org.opensearch.chaos.state.ChaosRule}. */
+public class PutChaosRuleRequest extends ClusterManagerNodeRequest<PutChaosRuleRequest>
+        implements ToXContentObject {
 
     private final long createdTimestamp;
     private final long startTimestamp;
@@ -52,8 +51,7 @@ public class PutChaosRuleRequest extends ClusterManagerNodeRequest<PutChaosRuleR
             long startTimestamp,
             long endTimestamp,
             ChaosExperiment experiment,
-            List<ChaosScope> scopes
-    ) {
+            List<ChaosScope> scopes) {
         this.createdTimestamp = createdTimestamp;
         this.startTimestamp = startTimestamp;
         this.endTimestamp = endTimestamp;
@@ -89,12 +87,10 @@ public class PutChaosRuleRequest extends ClusterManagerNodeRequest<PutChaosRuleR
         }
     }
 
-
     @Override
     public ActionRequestValidationException validate() {
         return null;
     }
-
 
     public static PutChaosRuleRequest parse(XContentParser parser) throws IOException {
         long createdTs = System.currentTimeMillis();
@@ -105,7 +101,8 @@ public class PutChaosRuleRequest extends ClusterManagerNodeRequest<PutChaosRuleR
         ChaosExperiment experiment = null;
         List<ChaosScope> scopes = new ArrayList<>();
 
-        XContentParserUtils.ensureExpectedToken(XContentParser.Token.START_OBJECT, parser.currentToken(), parser);
+        XContentParserUtils.ensureExpectedToken(
+                XContentParser.Token.START_OBJECT, parser.currentToken(), parser);
 
         while (parser.nextToken() != XContentParser.Token.END_OBJECT) {
             String fieldName = parser.currentName();
@@ -115,11 +112,13 @@ public class PutChaosRuleRequest extends ClusterManagerNodeRequest<PutChaosRuleR
                 case "end_timestamp" -> endTs = parser.longValue();
                 case "duration_ms" -> durationMs = parser.longValue();
                 case "experiment" -> {
-                    XContentParserUtils.ensureExpectedToken(XContentParser.Token.START_OBJECT, parser.currentToken(), parser);
+                    XContentParserUtils.ensureExpectedToken(
+                            XContentParser.Token.START_OBJECT, parser.currentToken(), parser);
                     experiment = ChaosExperiment.parse(parser);
                 }
                 case "scopes" -> {
-                    XContentParserUtils.ensureExpectedToken(XContentParser.Token.START_ARRAY, parser.currentToken(), parser);
+                    XContentParserUtils.ensureExpectedToken(
+                            XContentParser.Token.START_ARRAY, parser.currentToken(), parser);
                     while (parser.nextToken() != XContentParser.Token.END_ARRAY) {
                         scopes.add(ChaosScope.parse(parser));
                     }
@@ -128,7 +127,7 @@ public class PutChaosRuleRequest extends ClusterManagerNodeRequest<PutChaosRuleR
             }
         }
 
-        if (experiment==null) {
+        if (experiment == null) {
             throw new IllegalArgumentException("[experiment] must be provided");
         }
         if (scopes.isEmpty()) {
@@ -138,13 +137,13 @@ public class PutChaosRuleRequest extends ClusterManagerNodeRequest<PutChaosRuleR
         if (Objects.equals(endTs, -1L)) {
             if (!Objects.equals(durationMs, -1L)) {
                 endTs = startTs + durationMs;
-            }  else {
-                throw new IllegalArgumentException("Either [duration_ms] or [end_timestamp] must be provided");
+            } else {
+                throw new IllegalArgumentException(
+                        "Either [duration_ms] or [end_timestamp] must be provided");
             }
         }
         return new PutChaosRuleRequest(createdTs, startTs, endTs, experiment, scopes);
     }
-
 
     @Override
     public XContentBuilder toXContent(XContentBuilder builder, Params params) throws IOException {

@@ -1,5 +1,7 @@
 package org.opensearch.chaos.state;
 
+import java.io.IOException;
+
 import org.opensearch.chaos.scope.ActionScope;
 import org.opensearch.chaos.scope.DirectionScope;
 import org.opensearch.chaos.scope.NodeScope;
@@ -11,15 +13,17 @@ import org.opensearch.core.xcontent.ToXContentFragment;
 import org.opensearch.core.xcontent.XContentParser;
 import org.opensearch.core.xcontent.XContentParserUtils;
 
-import java.io.IOException;
-
 /**
- * Base abstraction for chaos scopes that define where
- * a chaos experiment should apply (nodes, actions, directions, etc).
+ * Base abstraction for chaos scopes that define where a chaos experiment should apply (nodes,
+ * actions, directions, etc).
  */
 public abstract class ChaosScope implements Writeable, ToXContentFragment {
 
-    public enum ScopeType { DIRECTION, NODE, ACTION }
+    public enum ScopeType {
+        DIRECTION,
+        NODE,
+        ACTION
+    }
 
     protected abstract void writeInner(StreamOutput out) throws IOException;
 
@@ -49,7 +53,7 @@ public abstract class ChaosScope implements Writeable, ToXContentFragment {
      * Determines if this scope applies to the given request context.
      *
      * @param action The transport action name (e.g., "indices:data/write/bulk").
-     * @param node   The target node for the request.
+     * @param node The target node for the request.
      * @return true if this scope matches the request, false otherwise.
      */
     public boolean matches(String action, DiscoveryNode node) {
@@ -57,7 +61,8 @@ public abstract class ChaosScope implements Writeable, ToXContentFragment {
     }
 
     public static ChaosScope parse(XContentParser parser) throws IOException {
-        XContentParserUtils.ensureExpectedToken(XContentParser.Token.START_OBJECT, parser.currentToken(), parser);
+        XContentParserUtils.ensureExpectedToken(
+                XContentParser.Token.START_OBJECT, parser.currentToken(), parser);
 
         String typeName = null;
         while (parser.nextToken() != XContentParser.Token.END_OBJECT) {

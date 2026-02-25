@@ -1,5 +1,11 @@
 package org.opensearch.chaos.experiments;
 
+import static org.opensearch.common.unit.TimeValue.timeValueMillis;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.opensearch.chaos.state.ChaosExperiment;
@@ -12,12 +18,6 @@ import org.opensearch.transport.Transport;
 import org.opensearch.transport.TransportRequest;
 import org.opensearch.transport.TransportRequestOptions;
 import org.opensearch.transport.TransportResponseHandler;
-
-import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
-
-import static org.opensearch.common.unit.TimeValue.timeValueMillis;
 
 public class MemoryPressureInjection extends ChaosExperiment {
 
@@ -65,25 +65,33 @@ public class MemoryPressureInjection extends ChaosExperiment {
     }
 
     @Override
-    public Runnable apply(Runnable proceed, String action, Transport.Connection connection,
-                         TransportRequest request, TransportRequestOptions options,
-                         TransportResponseHandler<?> handler, ThreadPool threadPool) {
-        
+    public Runnable apply(
+            Runnable proceed,
+            String action,
+            Transport.Connection connection,
+            TransportRequest request,
+            TransportRequestOptions options,
+            TransportResponseHandler<?> handler,
+            ThreadPool threadPool) {
+
         log.info("Consuming {}MB memory for {}ms", memoryToConsumeMB, holdDurationMs);
-        
+
         return () -> {
             byte[] memory = new byte[(int) (memoryToConsumeMB * 1024 * 1024)];
             synchronized (memoryHolders) {
                 memoryHolders.add(memory);
             }
-            
-            threadPool.schedule(() -> {
-                synchronized (memoryHolders) {
-                    memoryHolders.remove(memory);
-                }
-                log.debug("Released {}MB memory", memoryToConsumeMB);
-            }, timeValueMillis(holdDurationMs), ThreadPool.Names.GENERIC);
-            
+
+            threadPool.schedule(
+                    () -> {
+                        synchronized (memoryHolders) {
+                            memoryHolders.remove(memory);
+                        }
+                        log.debug("Released {}MB memory", memoryToConsumeMB);
+                    },
+                    timeValueMillis(holdDurationMs),
+                    ThreadPool.Names.GENERIC);
+
             proceed.run();
         };
     }

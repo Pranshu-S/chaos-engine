@@ -1,5 +1,10 @@
 package org.opensearch.chaos.experiments;
 
+import static org.opensearch.common.unit.TimeValue.timeValueMillis;
+
+import java.io.IOException;
+import java.util.concurrent.atomic.AtomicBoolean;
+
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.opensearch.chaos.state.ChaosExperiment;
@@ -12,11 +17,6 @@ import org.opensearch.transport.Transport;
 import org.opensearch.transport.TransportRequest;
 import org.opensearch.transport.TransportRequestOptions;
 import org.opensearch.transport.TransportResponseHandler;
-
-import java.io.IOException;
-import java.util.concurrent.atomic.AtomicBoolean;
-
-import static org.opensearch.common.unit.TimeValue.timeValueMillis;
 
 public class CPUBurnInjection extends ChaosExperiment {
 
@@ -70,43 +70,55 @@ public class CPUBurnInjection extends ChaosExperiment {
     }
 
     @Override
-    public Runnable apply(Runnable proceed, String action, Transport.Connection connection,
-                         TransportRequest request, TransportRequestOptions options,
-                         TransportResponseHandler<?> handler, ThreadPool threadPool) {
-        
-        log.info("Starting CPU burn: {}% utilization, {} threads, {}ms duration", 
+    public Runnable apply(
+            Runnable proceed,
+            String action,
+            Transport.Connection connection,
+            TransportRequest request,
+            TransportRequestOptions options,
+            TransportResponseHandler<?> handler,
+            ThreadPool threadPool) {
+
+        log.info(
+                "Starting CPU burn: {}% utilization, {} threads, {}ms duration",
                 cpuUtilization * 100, threadCount, durationMs);
-        
+
         return () -> {
             AtomicBoolean stopBurn = new AtomicBoolean(false);
-            
+
             for (int i = 0; i < threadCount; i++) {
-                threadPool.executor(ThreadPool.Names.GENERIC).execute(() -> {
-                    long workTime = (long) (100 * cpuUtilization);
-                    long sleepTime = 100 - workTime;
-                    
-                    while (!stopBurn.get()) {
-                        long start = System.currentTimeMillis();
-                        while (System.currentTimeMillis() - start < workTime) {
-                            // Busy wait to consume CPU
-                        }
-                        if (sleepTime > 0) {
-                            try {
-                                Thread.sleep(sleepTime);
-                            } catch (InterruptedException e) {
-                                Thread.currentThread().interrupt();
-                                break;
-                            }
-                        }
-                    }
-                });
+                threadPool
+                        .executor(ThreadPool.Names.GENERIC)
+                        .execute(
+                                () -> {
+                                    long workTime = (long) (100 * cpuUtilization);
+                                    long sleepTime = 100 - workTime;
+
+                                    while (!stopBurn.get()) {
+                                        long start = System.currentTimeMillis();
+                                        while (System.currentTimeMillis() - start < workTime) {
+                                            // Busy wait to consume CPU
+                                        }
+                                        if (sleepTime > 0) {
+                                            try {
+                                                Thread.sleep(sleepTime);
+                                            } catch (InterruptedException e) {
+                                                Thread.currentThread().interrupt();
+                                                break;
+                                            }
+                                        }
+                                    }
+                                });
             }
-            
-            threadPool.schedule(() -> {
-                stopBurn.set(true);
-                log.debug("Stopped CPU burn");
-            }, timeValueMillis(durationMs), ThreadPool.Names.GENERIC);
-            
+
+            threadPool.schedule(
+                    () -> {
+                        stopBurn.set(true);
+                        log.debug("Stopped CPU burn");
+                    },
+                    timeValueMillis(durationMs),
+                    ThreadPool.Names.GENERIC);
+
             proceed.run();
         };
     }

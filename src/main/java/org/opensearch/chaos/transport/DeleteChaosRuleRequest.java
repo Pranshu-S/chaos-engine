@@ -1,5 +1,7 @@
 package org.opensearch.chaos.transport;
 
+import java.io.IOException;
+
 import org.opensearch.action.ActionRequestValidationException;
 import org.opensearch.action.support.clustermanager.ClusterManagerNodeRequest;
 import org.opensearch.core.common.io.stream.StreamInput;
@@ -7,9 +9,8 @@ import org.opensearch.core.common.io.stream.StreamOutput;
 import org.opensearch.core.xcontent.ToXContentObject;
 import org.opensearch.core.xcontent.XContentBuilder;
 
-import java.io.IOException;
-
-public class DeleteChaosRuleRequest extends ClusterManagerNodeRequest<DeleteChaosRuleRequest> implements ToXContentObject {
+public class DeleteChaosRuleRequest extends ClusterManagerNodeRequest<DeleteChaosRuleRequest>
+        implements ToXContentObject {
 
     private final String ruleId;
 
@@ -31,7 +32,8 @@ public class DeleteChaosRuleRequest extends ClusterManagerNodeRequest<DeleteChao
     @Override
     public ActionRequestValidationException validate() {
         if (ruleId == null || ruleId.trim().isEmpty()) {
-            ActionRequestValidationException validationException = new ActionRequestValidationException();
+            ActionRequestValidationException validationException =
+                    new ActionRequestValidationException();
             validationException.addValidationError("rule_id is required");
             return validationException;
         }

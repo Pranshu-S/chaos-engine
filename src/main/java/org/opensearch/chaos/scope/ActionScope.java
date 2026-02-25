@@ -1,5 +1,10 @@
 package org.opensearch.chaos.scope;
 
+import java.io.IOException;
+import java.util.List;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+
 import org.opensearch.chaos.state.ChaosScope;
 import org.opensearch.cluster.node.DiscoveryNode;
 import org.opensearch.core.common.io.stream.StreamInput;
@@ -7,14 +12,9 @@ import org.opensearch.core.common.io.stream.StreamOutput;
 import org.opensearch.core.xcontent.XContentBuilder;
 import org.opensearch.core.xcontent.XContentParser;
 
-import java.io.IOException;
-import java.util.List;
-import java.util.regex.Pattern;
-import java.util.stream.Collectors;
-
 /**
- * Defines a scope of transport actions for chaos injection,
- * using glob patterns to allow or restrict actions.
+ * Defines a scope of transport actions for chaos injection, using glob patterns to allow or
+ * restrict actions.
  */
 public class ActionScope extends ChaosScope {
 
@@ -29,7 +29,8 @@ public class ActionScope extends ChaosScope {
             String fieldName = parser.currentName();
             parser.nextToken();
             if ("allow_globs".equals(fieldName)) {
-                this.allowGlobs = parser.list().stream().map(Object::toString).collect(Collectors.toList());
+                this.allowGlobs =
+                        parser.list().stream().map(Object::toString).collect(Collectors.toList());
             } else {
                 parser.skipChildren();
             }
@@ -40,8 +41,6 @@ public class ActionScope extends ChaosScope {
     protected void writeInner(StreamOutput out) throws IOException {
         out.writeOptionalStringCollection(allowGlobs);
     }
-
-
 
     @Override
     protected ScopeType getChaosScopeType() {
@@ -76,12 +75,30 @@ public class ActionScope extends ChaosScope {
         StringBuilder sb = new StringBuilder("^");
         for (char c : glob.toCharArray()) {
             switch (c) {
-                case '*': sb.append(".*"); break;
-                case '?': sb.append('.');  break;
-                case '.': case '(': case ')': case '+': case '|':
-                case '^': case '$': case '@': case '%': case '{': case '}':
-                case '[': case ']': case '\\': sb.append('\\').append(c); break;
-                default: sb.append(c);
+                case '*':
+                    sb.append(".*");
+                    break;
+                case '?':
+                    sb.append('.');
+                    break;
+                case '.':
+                case '(':
+                case ')':
+                case '+':
+                case '|':
+                case '^':
+                case '$':
+                case '@':
+                case '%':
+                case '{':
+                case '}':
+                case '[':
+                case ']':
+                case '\\':
+                    sb.append('\\').append(c);
+                    break;
+                default:
+                    sb.append(c);
             }
         }
         sb.append('$');

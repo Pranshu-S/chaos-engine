@@ -1,5 +1,7 @@
 package org.opensearch.chaos.experiments;
 
+import java.io.IOException;
+
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.opensearch.chaos.state.ChaosExperiment;
@@ -8,13 +10,11 @@ import org.opensearch.core.common.io.stream.StreamOutput;
 import org.opensearch.core.xcontent.XContentBuilder;
 import org.opensearch.core.xcontent.XContentParser;
 import org.opensearch.threadpool.ThreadPool;
+import org.opensearch.transport.Transport.Connection;
 import org.opensearch.transport.TransportException;
 import org.opensearch.transport.TransportRequest;
 import org.opensearch.transport.TransportRequestOptions;
 import org.opensearch.transport.TransportResponseHandler;
-import org.opensearch.transport.Transport.Connection;
-
-import java.io.IOException;
 
 public class ErrorInjection extends ChaosExperiment {
 
@@ -68,16 +68,22 @@ public class ErrorInjection extends ChaosExperiment {
     }
 
     @Override
-    public Runnable apply(Runnable proceed, String action, Connection connection,
-                         TransportRequest request, TransportRequestOptions options,
-                         TransportResponseHandler<?> handler, ThreadPool threadPool) {
+    public Runnable apply(
+            Runnable proceed,
+            String action,
+            Connection connection,
+            TransportRequest request,
+            TransportRequestOptions options,
+            TransportResponseHandler<?> handler,
+            ThreadPool threadPool) {
         if (errorRate != null && Math.random() > errorRate) {
             return proceed;
         }
-        
+
         log.info("Injecting error {} with message: {}", errorCode, errorMessage);
         return () -> {
-            handler.handleException(new TransportException("Chaos Error " + errorCode + ": " + errorMessage));
+            handler.handleException(
+                    new TransportException("Chaos Error " + errorCode + ": " + errorMessage));
         };
     }
 

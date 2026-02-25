@@ -1,5 +1,7 @@
 package org.opensearch.chaos.scope;
 
+import java.io.IOException;
+
 import org.opensearch.chaos.state.ChaosScope;
 import org.opensearch.cluster.node.DiscoveryNode;
 import org.opensearch.core.common.io.stream.StreamInput;
@@ -7,11 +9,9 @@ import org.opensearch.core.common.io.stream.StreamOutput;
 import org.opensearch.core.xcontent.XContentBuilder;
 import org.opensearch.core.xcontent.XContentParser;
 
-import java.io.IOException;
-
 /**
- * Defines the traffic direction for chaos injection:
- * inbound, outbound, both, or null (unspecified).
+ * Defines the traffic direction for chaos injection: inbound, outbound, both, or null
+ * (unspecified).
  */
 public class DirectionScope extends ChaosScope {
 
@@ -42,7 +42,6 @@ public class DirectionScope extends ChaosScope {
     protected ScopeType getChaosScopeType() {
         return ScopeType.DIRECTION;
     }
-
 
     @Override
     public XContentBuilder toXContent(XContentBuilder b, Params p) throws IOException {
