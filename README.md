@@ -305,6 +305,19 @@ curl -X PUT "localhost:9200/_chaos/rules" -H "Content-Type: application/json" -d
 ./gradlew check
 ```
 
+### Code Formatting
+This project uses Spotless for code formatting with Google Java Format (AOSP style).
+
+```bash
+# Check code formatting
+./gradlew spotlessCheck
+
+# Apply code formatting
+./gradlew spotlessApply
+```
+
+Note: `spotlessCheck` runs automatically with `./gradlew check`.
+
 ### Running with Plugin Installed
 ```bash
 ./gradlew run
