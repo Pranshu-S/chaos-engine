@@ -20,6 +20,10 @@ public class ActionScope extends ChaosScope {
 
     private List<String> allowGlobs;
 
+    public ActionScope(List<String> allowGlobs) {
+        this.allowGlobs = allowGlobs;
+    }
+
     public ActionScope(StreamInput in) throws IOException {
         this.allowGlobs = in.readOptionalStringList();
     }

@@ -37,4 +37,8 @@ public class PutChaosRuleResponse extends ActionResponse implements ToXContentOb
         b.endObject();
         return b;
     }
+
+    public String getId() {
+        return id;
+    }
 }
