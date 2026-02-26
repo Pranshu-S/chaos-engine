@@ -24,6 +24,21 @@ public class NodeScope extends ChaosScope {
     private List<String> roles;
     private Map<String, String> attributes;
 
+    public NodeScope(
+            List<String> ids,
+            List<String> names,
+            List<String> roles,
+            Map<String, String> attributes) {
+        this.ids = ids;
+        this.names = names;
+        this.roles = roles;
+        this.attributes = attributes;
+    }
+
+    public static NodeScope forRoles(List<String> roles) {
+        return new NodeScope(null, null, roles, null);
+    }
+
     public NodeScope(StreamInput in) throws IOException {
         this.ids = in.readOptionalStringList();
         this.names = in.readOptionalStringList();
@@ -100,9 +115,9 @@ public class NodeScope extends ChaosScope {
 
     @Override
     public boolean matches(String action, DiscoveryNode node) {
-        if (!ids.isEmpty() && !ids.contains(node.getId())) return false;
-        if (!names.isEmpty() && !names.contains(node.getName())) return false;
-        if (!roles.isEmpty()) {
+        if (ids != null && !ids.isEmpty() && !ids.contains(node.getId())) return false;
+        if (names != null && !names.isEmpty() && !names.contains(node.getName())) return false;
+        if (roles != null && !roles.isEmpty()) {
             var roleNames =
                     node.getRoles().stream()
                             .map(DiscoveryNodeRole::roleName)
@@ -111,7 +126,7 @@ public class NodeScope extends ChaosScope {
                 return false;
             }
         }
-        if (!attributes.isEmpty()) {
+        if (attributes != null && !attributes.isEmpty()) {
             for (var e : attributes.entrySet()) {
                 String v = node.getAttributes().get(e.getKey());
                 if (v == null || !v.equals(e.getValue())) {
