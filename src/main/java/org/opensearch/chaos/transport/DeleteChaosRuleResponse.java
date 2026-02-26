@@ -1,12 +1,12 @@
 package org.opensearch.chaos.transport;
 
+import java.io.IOException;
+
 import org.opensearch.core.action.ActionResponse;
 import org.opensearch.core.common.io.stream.StreamInput;
 import org.opensearch.core.common.io.stream.StreamOutput;
 import org.opensearch.core.xcontent.ToXContentObject;
 import org.opensearch.core.xcontent.XContentBuilder;
-
-import java.io.IOException;
 
 public class DeleteChaosRuleResponse extends ActionResponse implements ToXContentObject {
 

@@ -54,7 +54,7 @@ Injects transport-level errors with configurable codes.
 
 ```json
 {
-  "type": "error", 
+  "type": "error",
   "errorCode": 500,
   "errorMessage": "Chaos induced error",
   "errorRate": 0.05
@@ -184,7 +184,7 @@ curl -X PUT "localhost:9200/_chaos/rules" -H "Content-Type: application/json" -d
     "delayMs": 1000
   },
   "scope": {
-    "type": "action", 
+    "type": "action",
     "allow_globs": ["indices:data/write/*"]
   },
   "endTimestamp": 1640995200000
@@ -304,6 +304,19 @@ curl -X PUT "localhost:9200/_chaos/rules" -H "Content-Type: application/json" -d
 ```bash
 ./gradlew check
 ```
+
+### Code Formatting
+This project uses Spotless for code formatting with Google Java Format (AOSP style).
+
+```bash
+# Check code formatting
+./gradlew spotlessCheck
+
+# Apply code formatting
+./gradlew spotlessApply
+```
+
+Note: `spotlessCheck` runs automatically with `./gradlew check`.
 
 ### Running with Plugin Installed
 ```bash

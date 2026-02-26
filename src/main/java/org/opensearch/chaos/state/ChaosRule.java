@@ -1,5 +1,10 @@
 package org.opensearch.chaos.state;
 
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
 import org.opensearch.chaos.transport.PutChaosRuleRequest;
 import org.opensearch.core.common.io.stream.StreamInput;
 import org.opensearch.core.common.io.stream.StreamOutput;
@@ -7,14 +12,9 @@ import org.opensearch.core.common.io.stream.Writeable;
 import org.opensearch.core.xcontent.ToXContentFragment;
 import org.opensearch.core.xcontent.XContentBuilder;
 
-import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
-
 /**
- * {@code ChaosRule} defines a single chaos experiment rule.
- * Rules are persisted in cluster state and distributed across nodes.
+ * {@code ChaosRule} defines a single chaos experiment rule. Rules are persisted in cluster state
+ * and distributed across nodes.
  */
 public class ChaosRule implements Writeable, ToXContentFragment {
 
@@ -49,7 +49,13 @@ public class ChaosRule implements Writeable, ToXContentFragment {
         return experiment;
     }
 
-    public ChaosRule(String id, long createdTimestamp, long startTimestamp, long endTimestamp, ChaosExperiment experiment, List<ChaosScope> scopes) {
+    public ChaosRule(
+            String id,
+            long createdTimestamp,
+            long startTimestamp,
+            long endTimestamp,
+            ChaosExperiment experiment,
+            List<ChaosScope> scopes) {
         this.id = id;
         this.createdTimestamp = createdTimestamp;
         this.startTimestamp = startTimestamp;
@@ -98,7 +104,7 @@ public class ChaosRule implements Writeable, ToXContentFragment {
 
         b.startArray("scopes");
         for (ChaosScope scope : scopes) {
-            scope.toXContent(b,p);
+            scope.toXContent(b, p);
         }
         b.endArray();
         b.endObject();
@@ -114,7 +120,6 @@ public class ChaosRule implements Writeable, ToXContentFragment {
                 request.getStartTimestamp(),
                 request.getEndTimestamp(),
                 request.getExperiment(),
-                request.getScopes()
-        );
+                request.getScopes());
     }
 }

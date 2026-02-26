@@ -1,5 +1,10 @@
 package org.opensearch.chaos.state;
 
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+
 import org.opensearch.Version;
 import org.opensearch.cluster.Diff;
 import org.opensearch.cluster.NamedDiff;
@@ -9,25 +14,17 @@ import org.opensearch.core.common.io.stream.StreamOutput;
 import org.opensearch.core.xcontent.ToXContentFragment;
 import org.opensearch.core.xcontent.XContentBuilder;
 
-import java.io.IOException;
-import java.util.ArrayList;
-import java.util.EnumSet;
-import java.util.List;
-
 /**
- * {@code ChaosMetadata} is a custom {@link Metadata.Custom} implementation
- * used to persist and propagate chaos testing rules across the OpenSearch
- * cluster state.
+ * {@code ChaosMetadata} is a custom {@link Metadata.Custom} implementation used to persist and
+ * propagate chaos testing rules across the OpenSearch cluster state.
  *
- * <p>
- * It encapsulates a list of {@link ChaosRule} objects that describe
- * active chaos ChaosExperiment (e.g., artificial latency, dropped requests,
- * partitions). Because it is part of the cluster state metadata, the
- * rules are automatically distributed to all nodes and survive master
- * failover, ensuring consistent behavior across the cluster.
- * </p>
+ * <p>It encapsulates a list of {@link ChaosRule} objects that describe active chaos ChaosExperiment
+ * (e.g., artificial latency, dropped requests, partitions). Because it is part of the cluster state
+ * metadata, the rules are automatically distributed to all nodes and survive master failover,
+ * ensuring consistent behavior across the cluster.
  *
  * <h2>Example XContent Output</h2>
+ *
  * <pre>
  * {
  *   "rules": [
@@ -38,10 +35,10 @@ import java.util.List;
  * </pre>
  *
  * <h2>Versioning</h2>
- * The minimal supported version is {@link Version#V_2_0_0}, ensuring
- * compatibility with OpenSearch clusters starting from 2.0.
+ *
+ * The minimal supported version is {@link Version#V_2_0_0}, ensuring compatibility with OpenSearch
+ * clusters starting from 2.0.
  */
-
 public class ChaosMetadata implements Metadata.Custom, ToXContentFragment {
     public static final String NAME = "chaos_experiments";
     private final List<ChaosRule> rules;
@@ -56,8 +53,8 @@ public class ChaosMetadata implements Metadata.Custom, ToXContentFragment {
 
     public ChaosMetadata(StreamInput in) throws IOException {
         int n = in.readVInt();
-        this.rules =new ArrayList<>(n);
-        for (int i=0;i<n;i++) {
+        this.rules = new ArrayList<>(n);
+        for (int i = 0; i < n; i++) {
             this.rules.add(new ChaosRule(in));
         }
     }
@@ -69,8 +66,7 @@ public class ChaosMetadata implements Metadata.Custom, ToXContentFragment {
     }
 
     @Override
-    public
-    String getWriteableName() {
+    public String getWriteableName() {
         return NAME;
     }
 
@@ -93,10 +89,14 @@ public class ChaosMetadata implements Metadata.Custom, ToXContentFragment {
             public String getWriteableName() {
                 return NAME;
             }
-            @Override public void writeTo(StreamOutput out) throws IOException {
+
+            @Override
+            public void writeTo(StreamOutput out) throws IOException {
                 self.writeTo(out);
             }
-            @Override public Metadata.Custom apply(Metadata.Custom part) {
+
+            @Override
+            public Metadata.Custom apply(Metadata.Custom part) {
                 return self;
             }
         };
@@ -110,10 +110,12 @@ public class ChaosMetadata implements Metadata.Custom, ToXContentFragment {
             public String getWriteableName() {
                 return NAME;
             }
+
             @Override
             public void writeTo(StreamOutput out) throws IOException {
                 m.writeTo(out);
             }
+
             @Override
             public Metadata.Custom apply(Metadata.Custom part) {
                 return m;
@@ -133,9 +135,10 @@ public class ChaosMetadata implements Metadata.Custom, ToXContentFragment {
     }
 
     public ChaosMetadata removeRule(String ruleId) {
-        List<ChaosRule> newRules = rules.stream()
-                .filter(rule -> !rule.getId().equals(ruleId))
-                .collect(java.util.stream.Collectors.toList());
+        List<ChaosRule> newRules =
+                rules.stream()
+                        .filter(rule -> !rule.getId().equals(ruleId))
+                        .collect(java.util.stream.Collectors.toList());
         return new ChaosMetadata(newRules);
     }
 

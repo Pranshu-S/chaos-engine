@@ -1,5 +1,9 @@
 package org.opensearch.chaos.service;
 
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
+
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.opensearch.chaos.state.ChaosMetadata;
@@ -7,18 +11,14 @@ import org.opensearch.chaos.state.ChaosRule;
 import org.opensearch.chaos.transport.DeleteChaosRuleAction;
 import org.opensearch.chaos.transport.DeleteChaosRuleRequest;
 import org.opensearch.client.Client;
-import org.opensearch.cluster.ClusterState;
 import org.opensearch.cluster.ClusterChangedEvent;
+import org.opensearch.cluster.ClusterState;
 import org.opensearch.cluster.ClusterStateListener;
 import org.opensearch.cluster.service.ClusterService;
 import org.opensearch.common.inject.Inject;
 import org.opensearch.common.unit.TimeValue;
-import org.opensearch.threadpool.ThreadPool;
 import org.opensearch.threadpool.Scheduler;
-
-import java.util.List;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicReference;
+import org.opensearch.threadpool.ThreadPool;
 
 public class ChaosService implements ClusterStateListener {
 
@@ -50,25 +50,25 @@ public class ChaosService implements ClusterStateListener {
     public ChaosService(ClusterService clusterService, Client client, ThreadPool threadPool) {
         this.clusterService = clusterService;
         this.client = client;
-        
+
         clusterService.addListener(this);
-        
+
         // Start expiry checker
-        this.expiryTask = threadPool.scheduleWithFixedDelay(
-            this::checkExpiredRules,
-            TimeValue.timeValueSeconds(5),
-            ThreadPool.Names.GENERIC
-        );
-        
+        this.expiryTask =
+                threadPool.scheduleWithFixedDelay(
+                        this::checkExpiredRules,
+                        TimeValue.timeValueSeconds(5),
+                        ThreadPool.Names.GENERIC);
+
         log.info("Chaos Plugin started Successfully");
     }
-    
+
     public void close() {
         if (expiryTask != null) {
             expiryTask.cancel();
         }
     }
-    
+
     private void checkExpiredRules() {
         try {
             ClusterState state = clusterService.state();
@@ -76,11 +76,13 @@ public class ChaosService implements ClusterStateListener {
             if (meta == null || meta.getRules().isEmpty()) {
                 return;
             }
-            
+
             for (ChaosRule rule : meta.getRules()) {
                 if (!rule.isActive()) {
                     log.info("Deleting expired chaos rule: {}", rule.getId());
-                    client.execute(DeleteChaosRuleAction.INSTANCE, new DeleteChaosRuleRequest(rule.getId()));
+                    client.execute(
+                            DeleteChaosRuleAction.INSTANCE,
+                            new DeleteChaosRuleRequest(rule.getId()));
                 }
             }
         } catch (Exception e) {
@@ -101,8 +103,7 @@ public class ChaosService implements ClusterStateListener {
             return;
         }
 
-        List<ChaosRule> permittedRules = meta.getRules().stream()
-                .toList();
+        List<ChaosRule> permittedRules = meta.getRules().stream().toList();
 
         activeRules.set(permittedRules);
         log.info("Chaos Plugin applied {} active rules", permittedRules.size());

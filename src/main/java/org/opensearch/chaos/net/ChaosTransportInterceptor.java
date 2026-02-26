@@ -1,5 +1,7 @@
 package org.opensearch.chaos.net;
 
+import java.util.Objects;
+
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.opensearch.chaos.service.ChaosService;
@@ -8,10 +10,8 @@ import org.opensearch.threadpool.ThreadPool;
 import org.opensearch.transport.Transport;
 import org.opensearch.transport.TransportInterceptor;
 import org.opensearch.transport.TransportRequest;
-import org.opensearch.transport.TransportResponseHandler;
 import org.opensearch.transport.TransportRequestOptions;
-
-import java.util.Objects;
+import org.opensearch.transport.TransportResponseHandler;
 
 public class ChaosTransportInterceptor implements TransportInterceptor {
 
@@ -36,13 +36,25 @@ public class ChaosTransportInterceptor implements TransportInterceptor {
                     TransportResponseHandler<T> handler) {
 
                 try {
-                    Runnable proceed = () -> sender.sendRequest(connection, action, request, options, handler);
-                    
+                    Runnable proceed =
+                            () -> sender.sendRequest(connection, action, request, options, handler);
+
                     for (var rule : chaosService.getActiveRules()) {
                         var scopes = rule.getActiveScopes();
-                        if (scopes != null && !scopes.isEmpty() &&
-                                scopes.stream().allMatch(s -> s.matches(action, connection.getNode()))) {
-                            proceed = rule.getExperiment().apply(proceed, action, connection, request, options, handler, threadPool);
+                        if (scopes != null
+                                && !scopes.isEmpty()
+                                && scopes.stream()
+                                        .allMatch(s -> s.matches(action, connection.getNode()))) {
+                            proceed =
+                                    rule.getExperiment()
+                                            .apply(
+                                                    proceed,
+                                                    action,
+                                                    connection,
+                                                    request,
+                                                    options,
+                                                    handler,
+                                                    threadPool);
                             break;
                         }
                     }
@@ -50,10 +62,10 @@ public class ChaosTransportInterceptor implements TransportInterceptor {
                     proceed.run();
 
                 } catch (Exception e) {
-                    handler.handleException(new org.opensearch.transport.TransportException("CHAOS: error", e));
+                    handler.handleException(
+                            new org.opensearch.transport.TransportException("CHAOS: error", e));
                 }
             }
         };
     }
 }
-

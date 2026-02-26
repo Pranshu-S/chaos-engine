@@ -1,5 +1,10 @@
 package org.opensearch.chaos.scope;
 
+import java.io.IOException;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
 import org.opensearch.chaos.state.ChaosScope;
 import org.opensearch.cluster.node.DiscoveryNode;
 import org.opensearch.cluster.node.DiscoveryNodeRole;
@@ -8,14 +13,9 @@ import org.opensearch.core.common.io.stream.StreamOutput;
 import org.opensearch.core.xcontent.XContentBuilder;
 import org.opensearch.core.xcontent.XContentParser;
 
-import java.io.IOException;
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
-
 /**
- * Defines a scope of nodes for chaos injection based on
- * node IDs, names, roles, or custom attributes.
+ * Defines a scope of nodes for chaos injection based on node IDs, names, roles, or custom
+ * attributes.
  */
 public class NodeScope extends ChaosScope {
 
@@ -28,9 +28,10 @@ public class NodeScope extends ChaosScope {
         this.ids = in.readOptionalStringList();
         this.names = in.readOptionalStringList();
         this.roles = in.readOptionalStringList();
-        this.attributes = in.readBoolean()
-                ? in.readMap(StreamInput::readString, StreamInput::readString)
-                : null;
+        this.attributes =
+                in.readBoolean()
+                        ? in.readMap(StreamInput::readString, StreamInput::readString)
+                        : null;
     }
 
     public NodeScope(XContentParser parser) throws IOException {
@@ -39,16 +40,30 @@ public class NodeScope extends ChaosScope {
             parser.nextToken();
             switch (fieldName) {
                 case "ids":
-                    this.ids = parser.list().stream().map(Object::toString).collect(Collectors.toList());
+                    this.ids =
+                            parser.list().stream()
+                                    .map(Object::toString)
+                                    .collect(Collectors.toList());
                     break;
                 case "names":
-                    this.names = parser.list().stream().map(Object::toString).collect(Collectors.toList());
+                    this.names =
+                            parser.list().stream()
+                                    .map(Object::toString)
+                                    .collect(Collectors.toList());
                     break;
                 case "roles":
-                    this.roles = parser.list().stream().map(Object::toString).collect(Collectors.toList());
+                    this.roles =
+                            parser.list().stream()
+                                    .map(Object::toString)
+                                    .collect(Collectors.toList());
                     break;
                 case "attributes":
-                    this.attributes = parser.map().entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, e -> e.getValue().toString()));
+                    this.attributes =
+                            parser.map().entrySet().stream()
+                                    .collect(
+                                            Collectors.toMap(
+                                                    Map.Entry::getKey,
+                                                    e -> e.getValue().toString()));
                     break;
                 default:
                     parser.skipChildren();
@@ -66,8 +81,6 @@ public class NodeScope extends ChaosScope {
             out.writeMap(attributes, StreamOutput::writeString, StreamOutput::writeString);
         }
     }
-
-
 
     @Override
     protected ScopeType getChaosScopeType() {
@@ -90,7 +103,10 @@ public class NodeScope extends ChaosScope {
         if (!ids.isEmpty() && !ids.contains(node.getId())) return false;
         if (!names.isEmpty() && !names.contains(node.getName())) return false;
         if (!roles.isEmpty()) {
-            var roleNames = node.getRoles().stream().map(DiscoveryNodeRole::roleName).collect(Collectors.toSet());
+            var roleNames =
+                    node.getRoles().stream()
+                            .map(DiscoveryNodeRole::roleName)
+                            .collect(Collectors.toSet());
             if (!roleNames.containsAll(roles)) {
                 return false;
             }
@@ -105,5 +121,4 @@ public class NodeScope extends ChaosScope {
         }
         return true;
     }
-
 }

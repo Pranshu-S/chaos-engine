@@ -1,5 +1,7 @@
 package org.opensearch.chaos.experiments;
 
+import java.io.IOException;
+
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.opensearch.chaos.state.ChaosExperiment;
@@ -12,8 +14,6 @@ import org.opensearch.transport.Transport;
 import org.opensearch.transport.TransportRequest;
 import org.opensearch.transport.TransportRequestOptions;
 import org.opensearch.transport.TransportResponseHandler;
-
-import java.io.IOException;
 
 public class PacketDropInjection extends ChaosExperiment {
 
@@ -67,13 +67,18 @@ public class PacketDropInjection extends ChaosExperiment {
     }
 
     @Override
-    public Runnable apply(Runnable proceed, String action, Transport.Connection connection,
-                         TransportRequest request, TransportRequestOptions options,
-                         TransportResponseHandler<?> handler, ThreadPool threadPool) {
+    public Runnable apply(
+            Runnable proceed,
+            String action,
+            Transport.Connection connection,
+            TransportRequest request,
+            TransportRequestOptions options,
+            TransportResponseHandler<?> handler,
+            ThreadPool threadPool) {
         if (Math.random() > dropRate) {
             return proceed;
         }
-        
+
         log.info("Dropping packet for action: {}", action);
         return () -> {
             // Simply don't execute - simulates packet drop

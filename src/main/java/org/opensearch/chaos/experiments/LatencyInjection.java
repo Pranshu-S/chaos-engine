@@ -1,5 +1,9 @@
 package org.opensearch.chaos.experiments;
 
+import static org.opensearch.common.unit.TimeValue.timeValueMillis;
+
+import java.io.IOException;
+
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.opensearch.chaos.state.ChaosExperiment;
@@ -13,22 +17,16 @@ import org.opensearch.transport.TransportRequest;
 import org.opensearch.transport.TransportRequestOptions;
 import org.opensearch.transport.TransportResponseHandler;
 
-import java.io.IOException;
-
-import static org.opensearch.common.unit.TimeValue.timeValueMillis;
-
 /**
- * {@code LatencyInjection} represents a concrete chaos experiment
- * that introduces artificial latency into the system.
+ * {@code LatencyInjection} represents a concrete chaos experiment that introduces artificial
+ * latency into the system.
  *
- * <p>
- * This class extends {@link ChaosExperiment} and adds parameters
- * specific to latency injection, such as a fixed delay, optional jitter,
- * a sampling rate, and the target thread pool where the delay should be
- * applied.
- * </p>
+ * <p>This class extends {@link ChaosExperiment} and adds parameters specific to latency injection,
+ * such as a fixed delay, optional jitter, a sampling rate, and the target thread pool where the
+ * delay should be applied.
  *
  * <h2>Example JSON Output</h2>
+ *
  * <pre>
  * {
  *   "type": "latency",
@@ -85,40 +83,42 @@ public class LatencyInjection extends ChaosExperiment {
         out.writeOptionalString(threadPoolName);
     }
 
-
-
     @Override
     protected ExperimentType getExperimentType() {
         return ExperimentType.LATENCY;
     }
 
     @Override
-    public Runnable apply(Runnable proceed,
-                      String action,
-                      Transport.Connection connection,
-                      TransportRequest request,
-                      TransportRequestOptions options,
-                      TransportResponseHandler<?> handler,
-                      ThreadPool threadPool) {
+    public Runnable apply(
+            Runnable proceed,
+            String action,
+            Transport.Connection connection,
+            TransportRequest request,
+            TransportRequestOptions options,
+            TransportResponseHandler<?> handler,
+            ThreadPool threadPool) {
         double randomSample = Math.random();
         if (sample != null && randomSample > sample) {
-            log.debug("Skipping latency injection - sample {} > threshold {}", randomSample, sample);
+            log.debug(
+                    "Skipping latency injection - sample {} > threshold {}", randomSample, sample);
             return proceed;
         }
-        
+
         String pool = (threadPoolName != null) ? threadPoolName : ThreadPool.Names.GENERIC;
         long jitter = (jitterMs != null && jitterMs > 0) ? (long) (Math.random() * jitterMs) : 0;
         final long finalDelay = delayMs + jitter;
 
-        log.info("Applying latency injection: base={}ms, jitter={}ms, total={}ms, pool={}, action={}", 
-                delayMs, jitter, finalDelay, pool, action);
+        log.info(
+                "Applying latency injection: base={}ms, jitter={}ms, total={}ms, pool={},"
+                        + " action={}",
+                delayMs,
+                jitter,
+                finalDelay,
+                pool,
+                action);
         return () -> {
             log.debug("Scheduling delayed execution for {}ms", finalDelay);
-            threadPool.schedule(
-                    proceed,
-                    timeValueMillis(finalDelay),
-                    pool
-            );
+            threadPool.schedule(proceed, timeValueMillis(finalDelay), pool);
         };
     }
 
@@ -132,4 +132,3 @@ public class LatencyInjection extends ChaosExperiment {
         return builder;
     }
 }
-

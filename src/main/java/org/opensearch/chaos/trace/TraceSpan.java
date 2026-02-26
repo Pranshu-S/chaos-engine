@@ -1,12 +1,12 @@
 package org.opensearch.chaos.trace;
 
+import java.io.IOException;
+
 import org.opensearch.core.xcontent.ToXContentObject;
 import org.opensearch.core.xcontent.XContentBuilder;
 
-import java.io.IOException;
-
 public class TraceSpan implements ToXContentObject {
-    
+
     public final long startMs;
     public final long durationMs;
     public final String action;
@@ -16,11 +16,17 @@ public class TraceSpan implements ToXContentObject {
     public final String dstNodeName;
     public final boolean success;
     public final String error;
-    
-    public TraceSpan(long startMs, long durationMs, String action,
-                     String srcNodeId, String srcNodeName,
-                     String dstNodeId, String dstNodeName,
-                     boolean success, String error) {
+
+    public TraceSpan(
+            long startMs,
+            long durationMs,
+            String action,
+            String srcNodeId,
+            String srcNodeName,
+            String dstNodeId,
+            String dstNodeName,
+            boolean success,
+            String error) {
         this.startMs = startMs;
         this.durationMs = durationMs;
         this.action = action;
@@ -31,7 +37,7 @@ public class TraceSpan implements ToXContentObject {
         this.success = success;
         this.error = error;
     }
-    
+
     @Override
     public XContentBuilder toXContent(XContentBuilder builder, Params params) throws IOException {
         builder.startObject();

@@ -1,5 +1,7 @@
 package org.opensearch.chaos.transport;
 
+import java.io.IOException;
+
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.opensearch.action.support.ActionFilters;
@@ -18,18 +20,21 @@ import org.opensearch.core.common.io.stream.StreamInput;
 import org.opensearch.threadpool.ThreadPool;
 import org.opensearch.transport.TransportService;
 
-import java.io.IOException;
-
-public class TransportDeleteChaosRuleAction extends TransportClusterManagerNodeAction<DeleteChaosRuleRequest, DeleteChaosRuleResponse> {
+public class TransportDeleteChaosRuleAction
+        extends TransportClusterManagerNodeAction<DeleteChaosRuleRequest, DeleteChaosRuleResponse> {
 
     private final ClusterService clusterService;
     private static final Logger log = LogManager.getLogger(TransportDeleteChaosRuleAction.class);
 
     @Inject
-    public TransportDeleteChaosRuleAction(TransportService transportService, ClusterService clusterService,
-                                         ThreadPool threadPool, ActionFilters actionFilters,
-                                         IndexNameExpressionResolver indexNameExpressionResolver) {
-        super(DeleteChaosRuleAction.NAME,
+    public TransportDeleteChaosRuleAction(
+            TransportService transportService,
+            ClusterService clusterService,
+            ThreadPool threadPool,
+            ActionFilters actionFilters,
+            IndexNameExpressionResolver indexNameExpressionResolver) {
+        super(
+                DeleteChaosRuleAction.NAME,
                 transportService,
                 clusterService,
                 threadPool,
@@ -50,42 +55,46 @@ public class TransportDeleteChaosRuleAction extends TransportClusterManagerNodeA
     }
 
     @Override
-    protected void clusterManagerOperation(DeleteChaosRuleRequest request,
-                                           ClusterState clusterState,
-                                           ActionListener<DeleteChaosRuleResponse> listener) {
-        
+    protected void clusterManagerOperation(
+            DeleteChaosRuleRequest request,
+            ClusterState clusterState,
+            ActionListener<DeleteChaosRuleResponse> listener) {
+
         ChaosMetadata currentMetadata = ChaosMetadata.get(clusterState);
-        if (currentMetadata == null || currentMetadata.getRules().stream()
-                .noneMatch(rule -> rule.getId().equals(request.getRuleId()))) {
+        if (currentMetadata == null
+                || currentMetadata.getRules().stream()
+                        .noneMatch(rule -> rule.getId().equals(request.getRuleId()))) {
             listener.onResponse(new DeleteChaosRuleResponse(false, request.getRuleId()));
             return;
         }
 
         log.info("Deleting chaos rule: {}", request.getRuleId());
-        clusterService.submitStateUpdateTask("chaos_rule_delete",
-            new ClusterStateUpdateTask(Priority.NORMAL) {
+        clusterService.submitStateUpdateTask(
+                "chaos_rule_delete",
+                new ClusterStateUpdateTask(Priority.NORMAL) {
 
-                @Override
-                public ClusterState execute(ClusterState current) {
-                    ChaosMetadata meta = ChaosMetadata.get(current);
-                    ChaosMetadata newMetadata = meta.removeRule(request.getRuleId());
+                    @Override
+                    public ClusterState execute(ClusterState current) {
+                        ChaosMetadata meta = ChaosMetadata.get(current);
+                        ChaosMetadata newMetadata = meta.removeRule(request.getRuleId());
 
-                    Metadata.Builder md = Metadata.builder(current.metadata())
-                            .putCustom(ChaosMetadata.NAME, newMetadata);
-                    return ClusterState.builder(current).metadata(md).build();
-                }
+                        Metadata.Builder md =
+                                Metadata.builder(current.metadata())
+                                        .putCustom(ChaosMetadata.NAME, newMetadata);
+                        return ClusterState.builder(current).metadata(md).build();
+                    }
 
-                @Override
-                public void onFailure(String source, Exception e) {
-                    listener.onFailure(e);
-                }
+                    @Override
+                    public void onFailure(String source, Exception e) {
+                        listener.onFailure(e);
+                    }
 
-                @Override
-                public void clusterStateProcessed(String source, ClusterState oldState, ClusterState newState) {
-                    listener.onResponse(new DeleteChaosRuleResponse(true, request.getRuleId()));
-                }
-            }
-        );
+                    @Override
+                    public void clusterStateProcessed(
+                            String source, ClusterState oldState, ClusterState newState) {
+                        listener.onResponse(new DeleteChaosRuleResponse(true, request.getRuleId()));
+                    }
+                });
     }
 
     @Override
