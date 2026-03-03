@@ -125,11 +125,53 @@ public class LatencyIT extends ChaosIntegTestCase {
                 TimeUnit.MILLISECONDS);
     }
 
-    /**
-     * Tests sampling parameter - each request has a probabilistic chance (sample rate) of being
-     * delayed.
-     */
-    public void testLatencySampling() throws Exception {
+    /** Tests sampling rate 0.0 - no requests should be delayed since all are skipped. */
+    public void testLatencySamplingZero() throws Exception {
+        assertAcked(prepareCreate("test-index"));
+        ensureGreen();
+
+        Client client = client();
+
+        long createdTimestamp = System.currentTimeMillis();
+        long ruleStartTime = createdTimestamp;
+
+        LatencyInjection experiment = new LatencyInjection(BASE_LATENCY_MS, null, 0.0, null);
+
+        ActionScope scope = new ActionScope(List.of("indices:data/write/*"));
+
+        createChaosRule(
+                new PutChaosRuleRequest(
+                        createdTimestamp,
+                        ruleStartTime,
+                        ruleStartTime + SHORT_RULE_DURATION_MS,
+                        experiment,
+                        List.of(scope)));
+
+        int delayed = 0;
+
+        for (int i = 0; i < 10; i++) {
+            long start = System.currentTimeMillis();
+            client.prepareIndex("test-index").setSource("field", "value").get();
+            if (System.currentTimeMillis() - start >= BASE_LATENCY_MS) delayed++;
+        }
+
+        assertEquals("Expected no delayed requests for sampling=0.0", 0, delayed);
+
+        assertBusy(
+                () -> {
+                    long startTime = System.currentTimeMillis();
+                    client.prepareIndex("test-index").setSource("field", "value").get();
+                    long expiryCheck = System.currentTimeMillis() - startTime;
+                    assertTrue(
+                            "Should be fast after rule expiration",
+                            expiryCheck < TIMING_TOLERANCE_MS);
+                },
+                SHORT_RULE_DURATION_MS + TIMING_TOLERANCE_MS,
+                TimeUnit.MILLISECONDS);
+    }
+
+    /** Tests sampling rate 0.5 - roughly half the requests should be delayed. */
+    public void testLatencySamplingHalf() throws Exception {
         assertAcked(prepareCreate("test-index"));
         ensureGreen();
 
@@ -158,7 +200,54 @@ public class LatencyIT extends ChaosIntegTestCase {
             if (System.currentTimeMillis() - start >= BASE_LATENCY_MS) delayed++;
         }
 
-        assertTrue("Expected some delayed requests", delayed > 1);
+        assertTrue(
+                "Expected some but not all delayed requests with sample=0.5, got " + delayed,
+                delayed > 0 && delayed < 10);
+
+        assertBusy(
+                () -> {
+                    long startTime = System.currentTimeMillis();
+                    client.prepareIndex("test-index").setSource("field", "value").get();
+                    long expiryCheck = System.currentTimeMillis() - startTime;
+                    assertTrue(
+                            "Should be fast after rule expiration",
+                            expiryCheck < TIMING_TOLERANCE_MS);
+                },
+                SHORT_RULE_DURATION_MS + TIMING_TOLERANCE_MS,
+                TimeUnit.MILLISECONDS);
+    }
+
+    /** Tests sampling rate 1.0 - all requests should be delayed. */
+    public void testLatencySamplingFull() throws Exception {
+        assertAcked(prepareCreate("test-index"));
+        ensureGreen();
+
+        Client client = client();
+
+        long createdTimestamp = System.currentTimeMillis();
+        long ruleStartTime = createdTimestamp;
+
+        LatencyInjection experiment = new LatencyInjection(BASE_LATENCY_MS, null, 1.0, null);
+
+        ActionScope scope = new ActionScope(List.of("indices:data/write/*"));
+
+        createChaosRule(
+                new PutChaosRuleRequest(
+                        createdTimestamp,
+                        ruleStartTime,
+                        ruleStartTime + SHORT_RULE_DURATION_MS,
+                        experiment,
+                        List.of(scope)));
+
+        int delayed = 0;
+
+        for (int i = 0; i < 5; i++) {
+            long start = System.currentTimeMillis();
+            client.prepareIndex("test-index").setSource("field", "value").get();
+            if (System.currentTimeMillis() - start >= BASE_LATENCY_MS) delayed++;
+        }
+
+        assertEquals("Expected all delayed requests with sample=1.0", 5, delayed);
 
         assertBusy(
                 () -> {
