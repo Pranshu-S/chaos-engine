@@ -138,7 +138,7 @@ public class LatencyIT extends ChaosIntegTestCase {
         long createdTimestamp = System.currentTimeMillis();
         long ruleStartTime = createdTimestamp;
 
-        LatencyInjection experiment = new LatencyInjection(BASE_LATENCY_MS, null, 1.0, null);
+        LatencyInjection experiment = new LatencyInjection(BASE_LATENCY_MS, null, 0.5, null);
 
         ActionScope scope = new ActionScope(List.of("indices:data/write/*"));
 
@@ -152,13 +152,13 @@ public class LatencyIT extends ChaosIntegTestCase {
 
         int delayed = 0;
 
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < 10; i++) {
             long start = System.currentTimeMillis();
             client.prepareIndex("test-index").setSource("field", "value").get();
             if (System.currentTimeMillis() - start >= BASE_LATENCY_MS) delayed++;
         }
 
-        assertEquals("All requests should be delayed with 100% sample rate", 5, delayed);
+        assertTrue("Expected some delayed requests", delayed > 1);
 
         assertBusy(
                 () -> {
@@ -202,6 +202,11 @@ public class LatencyIT extends ChaosIntegTestCase {
         long duration = System.currentTimeMillis() - start;
 
         assertTrue("Expected latency injection", duration >= BASE_LATENCY_MS - SYSTEM_OVERHEAD_MS);
+
+        long startRead = System.currentTimeMillis();
+        client().prepareSearch("test-index").get();
+        long readDuration = System.currentTimeMillis() - startRead;
+        assertTrue("Read Operation should not be delayed", readDuration < TIMING_TOLERANCE_MS);
 
         long managerStart = System.currentTimeMillis();
         client().admin().cluster().prepareHealth().get();

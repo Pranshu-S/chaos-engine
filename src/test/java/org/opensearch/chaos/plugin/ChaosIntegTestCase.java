@@ -14,7 +14,6 @@ import java.util.Collections;
 import java.util.List;
 
 import org.junit.After;
-import org.opensearch.chaos.transport.*;
 import org.opensearch.chaos.transport.DeleteChaosRuleAction;
 import org.opensearch.chaos.transport.DeleteChaosRuleRequest;
 import org.opensearch.chaos.transport.PutChaosRuleAction;
