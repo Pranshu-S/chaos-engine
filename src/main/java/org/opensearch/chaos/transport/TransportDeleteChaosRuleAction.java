@@ -1,12 +1,14 @@
 package org.opensearch.chaos.transport;
 
 import java.io.IOException;
+import java.util.Optional;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.opensearch.action.support.ActionFilters;
 import org.opensearch.action.support.clustermanager.TransportClusterManagerNodeAction;
 import org.opensearch.chaos.state.ChaosMetadata;
+import org.opensearch.chaos.state.ChaosRule;
 import org.opensearch.cluster.ClusterState;
 import org.opensearch.cluster.ClusterStateUpdateTask;
 import org.opensearch.cluster.block.ClusterBlockException;
@@ -61,9 +63,24 @@ public class TransportDeleteChaosRuleAction
             ActionListener<DeleteChaosRuleResponse> listener) {
 
         ChaosMetadata currentMetadata = ChaosMetadata.get(clusterState);
-        if (currentMetadata == null
-                || currentMetadata.getRules().stream()
-                        .noneMatch(rule -> rule.getId().equals(request.getRuleId()))) {
+        if (currentMetadata == null) {
+            listener.onResponse(new DeleteChaosRuleResponse(false, request.getRuleId()));
+            return;
+        }
+
+        Optional<ChaosRule> rule =
+                currentMetadata.getRules().stream()
+                        .filter(r -> r.getId().equals(request.getRuleId()))
+                        .findFirst();
+
+        if (rule.isEmpty()) {
+            log.info("Chaos rule not found: {}", request.getRuleId());
+            listener.onResponse(new DeleteChaosRuleResponse(false, request.getRuleId()));
+            return;
+        }
+
+        if (rule.get().isActive()) {
+            log.info("Cannot delete active chaos rule: {}", request.getRuleId());
             listener.onResponse(new DeleteChaosRuleResponse(false, request.getRuleId()));
             return;
         }
