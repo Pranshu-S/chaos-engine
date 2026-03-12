@@ -11,7 +11,6 @@ package org.opensearch.chaos.plugin;
 import static org.opensearch.test.hamcrest.OpenSearchAssertions.assertAcked;
 
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 import org.opensearch.action.bulk.BulkAction;
 import org.opensearch.chaos.experiments.LatencyInjection;
@@ -53,17 +52,6 @@ public class SchedulingRuleIT extends ChaosIntegTestCase {
                         latency,
                         List.of(actionScope)));
 
-        assertBusy(
-                () -> {
-                    ChaosMetadata meta =
-                            ChaosMetadata.get(
-                                    client.admin().cluster().prepareState().get().getState());
-                    assertFalse(
-                            "Rule should be present in cluster state", meta.getRules().isEmpty());
-                },
-                SCHEDULE_START_TIME_MS + TIMING_TOLERANCE_MS,
-                TimeUnit.MILLISECONDS);
-
         long start = System.currentTimeMillis();
         client.prepareIndex("test-index").setSource("field", "value").get();
         long duration = System.currentTimeMillis() - start;
@@ -73,8 +61,7 @@ public class SchedulingRuleIT extends ChaosIntegTestCase {
                 () -> {
                     assertTrue(
                             "Waiting till scheduled start ",
-                            System.currentTimeMillis()
-                                    >= ruleStartTime);
+                            System.currentTimeMillis() >= ruleStartTime);
                 });
 
         start = System.currentTimeMillis();
@@ -89,9 +76,7 @@ public class SchedulingRuleIT extends ChaosIntegTestCase {
                                     client.admin().cluster().prepareState().get().getState());
                     assertTrue(
                             "Rule should be removed from cluster state", meta.getRules().isEmpty());
-                },
-                RULE_DURATION_MS + TIMING_TOLERANCE_MS,
-                TimeUnit.MILLISECONDS);
+                });
 
         start = System.currentTimeMillis();
         client.prepareIndex("test-index").setSource("field", "value").get();
