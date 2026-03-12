@@ -12,7 +12,7 @@ import static org.opensearch.test.hamcrest.OpenSearchAssertions.assertAcked;
 
 import java.util.List;
 
-import org.opensearch.action.index.IndexAction;
+import org.opensearch.action.bulk.BulkAction;
 import org.opensearch.action.index.IndexResponse;
 import org.opensearch.chaos.experiments.ErrorInjection;
 import org.opensearch.chaos.scope.ActionScope;
@@ -41,7 +41,7 @@ public class ErrorInjectionIT extends ChaosIntegTestCase {
         long createdTimestamp = System.currentTimeMillis();
         long ruleStartTime = createdTimestamp;
         ErrorInjection experiment = new ErrorInjection(ERROR_CODE, ERROR_MESSAGE, 1.0);
-        ActionScope scope = new ActionScope(List.of(IndexAction.NAME));
+        ActionScope scope = new ActionScope(List.of(BulkAction.NAME));
 
         createChaosRule(
                 new PutChaosRuleRequest(
@@ -84,7 +84,7 @@ public class ErrorInjectionIT extends ChaosIntegTestCase {
         long createdTimestamp = System.currentTimeMillis();
         long ruleStartTime = createdTimestamp;
         ErrorInjection experiment = new ErrorInjection(ERROR_CODE, ERROR_MESSAGE, 0.0);
-        ActionScope scope = new ActionScope(List.of(IndexAction.NAME));
+        ActionScope scope = new ActionScope(List.of(BulkAction.NAME));
 
         createChaosRule(
                 new PutChaosRuleRequest(
@@ -132,7 +132,7 @@ public class ErrorInjectionIT extends ChaosIntegTestCase {
         long createdTimestamp = System.currentTimeMillis();
         long ruleStartTime = createdTimestamp;
         ErrorInjection experiment = new ErrorInjection(ERROR_CODE, ERROR_MESSAGE, 0.5);
-        ActionScope scope = new ActionScope(List.of(IndexAction.NAME));
+        ActionScope scope = new ActionScope(List.of(BulkAction.NAME));
 
         createChaosRule(
                 new PutChaosRuleRequest(
@@ -182,7 +182,7 @@ public class ErrorInjectionIT extends ChaosIntegTestCase {
         long createdTimestamp = System.currentTimeMillis();
         long ruleStartTime = createdTimestamp;
         ErrorInjection experiment = new ErrorInjection(ERROR_CODE, ERROR_MESSAGE, 1.0);
-        ActionScope scope = new ActionScope(List.of(IndexAction.NAME));
+        ActionScope scope = new ActionScope(List.of(BulkAction.NAME));
 
         createChaosRule(
                 new PutChaosRuleRequest(
@@ -232,7 +232,7 @@ public class ErrorInjectionIT extends ChaosIntegTestCase {
         ErrorInjection experiment = new ErrorInjection(ERROR_CODE, ERROR_MESSAGE, 1.0);
 
         NodeScope nodeScope = NodeScope.forRoles(List.of("data"));
-        ActionScope actionScope = new ActionScope(List.of(IndexAction.NAME));
+        ActionScope actionScope = new ActionScope(List.of(BulkAction.NAME));
 
         createChaosRule(
                 new PutChaosRuleRequest(
