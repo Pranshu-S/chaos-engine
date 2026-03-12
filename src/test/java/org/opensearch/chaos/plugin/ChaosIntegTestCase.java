@@ -23,7 +23,6 @@ import org.opensearch.chaos.transport.DeleteChaosRuleRequest;
 import org.opensearch.chaos.transport.PutChaosRuleAction;
 import org.opensearch.chaos.transport.PutChaosRuleRequest;
 import org.opensearch.chaos.transport.PutChaosRuleResponse;
-import org.opensearch.client.Client;
 import org.opensearch.common.settings.Settings;
 import org.opensearch.plugins.Plugin;
 import org.opensearch.test.OpenSearchIntegTestCase;
@@ -43,26 +42,17 @@ public abstract class ChaosIntegTestCase extends OpenSearchIntegTestCase {
 
     @Override
     protected Settings nodeSettings(int nodeOrdinal) {
-        if (nodeOrdinal < 3) {
-            return Settings.builder()
-                    .put(super.nodeSettings(nodeOrdinal))
-                    .put("node.roles", "cluster_manager")
-                    .build();
-        } else {
-            return Settings.builder()
-                    .put(super.nodeSettings(nodeOrdinal))
-                    .put("node.roles", "data")
-                    .build();
-        }
+        String role = nodeOrdinal < 3 ? "cluster_manager" : "data";
+        return Settings.builder()
+                .put(super.nodeSettings(nodeOrdinal))
+                .put("node.roles", role)
+                .build();
     }
-
-    protected Client client;
 
     @Before
     protected void start() throws Exception {
         assertAcked(prepareCreate("test-index"));
         ensureGreen();
-        client = client();
     }
 
     @Override
@@ -79,12 +69,12 @@ public abstract class ChaosIntegTestCase extends OpenSearchIntegTestCase {
         assertNotNull("Rule is created", response.getId());
         return response;
     }
-    
+
     public void timeoutRules() throws Exception {
         assertBusy(
                 () -> {
                     long startTime = System.currentTimeMillis();
-                    client.prepareIndex("test-index").setSource("field", "value").get();
+                    client().prepareIndex("test-index").setSource("field", "value").get();
                     long expiryCheck = System.currentTimeMillis() - startTime;
                     assertTrue(
                             "Should be fast after rule expiration",
