@@ -29,6 +29,10 @@ public class ChaosRule implements Writeable, ToXContentFragment {
         return id;
     }
 
+    public long getStartTimestamp() {
+        return startTimestamp;
+    }
+
     public long getEndTimestamp() {
         return endTimestamp;
     }
