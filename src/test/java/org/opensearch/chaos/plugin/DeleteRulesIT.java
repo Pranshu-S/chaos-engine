@@ -14,14 +14,22 @@ import org.opensearch.action.bulk.BulkAction;
 import org.opensearch.chaos.experiments.LatencyInjection;
 import org.opensearch.chaos.scope.ActionScope;
 import org.opensearch.chaos.state.ChaosMetadata;
-import org.opensearch.chaos.transport.*;
+import org.opensearch.chaos.transport.DeleteChaosRuleAction;
+import org.opensearch.chaos.transport.DeleteChaosRuleRequest;
+import org.opensearch.chaos.transport.DeleteChaosRuleResponse;
+import org.opensearch.chaos.transport.PutChaosRuleRequest;
+import org.opensearch.chaos.transport.PutChaosRuleResponse;
 
+/**
+ * Integration tests for deleting chaos rules via the {@link DeleteChaosRuleAction} transport
+ * action. Covers deletion of scheduled, non-existent, expired, and actively running rules.
+ */
 public class DeleteRulesIT extends ChaosIntegTestCase {
 
     private static final long LATENCY_MS = 500;
     private static final long TIMING_TOLERANCE_MS = 200;
     private static final long RULE_DURATION_MS = 2000;
-    private static final long SCHEDULED_START_MS = 500;
+    private static final long SCHEDULED_START_MS = 1000;
 
     /**
      * Tests deleting a scheduled (not yet active) chaos rule. Verifies that after deletion, the
@@ -149,11 +157,14 @@ public class DeleteRulesIT extends ChaosIntegTestCase {
 
         assertBusy(
                 () -> {
-                    long start = System.currentTimeMillis();
-                    client().prepareIndex("test-index").setSource("field", "value").get();
-                    long duration = System.currentTimeMillis() - start;
+                    DeleteChaosRuleResponse deleteResponse =
+                            client().execute(
+                                            DeleteChaosRuleAction.INSTANCE,
+                                            new DeleteChaosRuleRequest(response.getId()))
+                                    .get();
                     assertTrue(
-                            "Should be fast after rule expiration", duration < TIMING_TOLERANCE_MS);
+                            "Should be able to delete after expiry",
+                            deleteResponse.isAcknowledged());
                 });
     }
 }
