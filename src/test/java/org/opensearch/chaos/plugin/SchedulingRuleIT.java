@@ -13,8 +13,10 @@ import static org.opensearch.test.hamcrest.OpenSearchAssertions.assertAcked;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
+import org.opensearch.action.bulk.BulkAction;
 import org.opensearch.chaos.experiments.LatencyInjection;
 import org.opensearch.chaos.scope.ActionScope;
+import org.opensearch.chaos.state.ChaosMetadata;
 import org.opensearch.chaos.transport.PutChaosRuleRequest;
 import org.opensearch.client.Client;
 
@@ -26,10 +28,9 @@ import org.opensearch.client.Client;
 public class SchedulingRuleIT extends ChaosIntegTestCase {
 
     private static final long LATENCY_MS = 500;
-    private static final long SCHEDULE_START_TIME_MS = 10000;
+    private static final long SCHEDULE_START_TIME_MS = 2000;
     private static final long RULE_DURATION_MS = 2000;
     private static final long TIMING_TOLERANCE_MS = 200;
-    private static final long SYSTEM_OVERHEAD_MS = 100;
 
     public void testSchedulingRule() throws Exception {
         assertAcked(prepareCreate("test-index"));
@@ -42,7 +43,7 @@ public class SchedulingRuleIT extends ChaosIntegTestCase {
         long ruleEndTime = ruleStartTime + RULE_DURATION_MS;
 
         LatencyInjection latency = new LatencyInjection(LATENCY_MS, null, null, null);
-        ActionScope actionScope = new ActionScope(List.of("indices:data/write/*"));
+        ActionScope actionScope = new ActionScope(List.of(BulkAction.NAME));
 
         createChaosRule(
                 new PutChaosRuleRequest(
@@ -52,6 +53,17 @@ public class SchedulingRuleIT extends ChaosIntegTestCase {
                         latency,
                         List.of(actionScope)));
 
+        assertBusy(
+                () -> {
+                    ChaosMetadata meta =
+                            ChaosMetadata.get(
+                                    client.admin().cluster().prepareState().get().getState());
+                    assertFalse(
+                            "Rule should be present in cluster state", meta.getRules().isEmpty());
+                },
+                SCHEDULE_START_TIME_MS + TIMING_TOLERANCE_MS,
+                TimeUnit.MILLISECONDS);
+
         long start = System.currentTimeMillis();
         client.prepareIndex("test-index").setSource("field", "value").get();
         long duration = System.currentTimeMillis() - start;
@@ -59,26 +71,31 @@ public class SchedulingRuleIT extends ChaosIntegTestCase {
 
         assertBusy(
                 () -> {
-                    long startTime = System.currentTimeMillis();
-                    client.prepareIndex("test-index").setSource("field", "value").get();
-                    long activeDuration = System.currentTimeMillis() - startTime;
                     assertTrue(
-                            "Should have latency after scheduled start",
-                            activeDuration >= LATENCY_MS - SYSTEM_OVERHEAD_MS);
-                },
-                SCHEDULE_START_TIME_MS + TIMING_TOLERANCE_MS,
-                TimeUnit.MILLISECONDS);
+                            "Waiting till scheduled start ",
+                            System.currentTimeMillis()
+                                    >= ruleStartTime);
+                });
+
+        start = System.currentTimeMillis();
+        client.prepareIndex("test-index").setSource("field", "value").get();
+        duration = System.currentTimeMillis() - start;
+        assertTrue("Should be delayed after scheduled start", duration >= LATENCY_MS);
 
         assertBusy(
                 () -> {
-                    long startTime = System.currentTimeMillis();
-                    client.prepareIndex("test-index").setSource("field", "value").get();
-                    long expiryCheck = System.currentTimeMillis() - startTime;
+                    ChaosMetadata meta =
+                            ChaosMetadata.get(
+                                    client.admin().cluster().prepareState().get().getState());
                     assertTrue(
-                            "Should be fast after rule expiration",
-                            expiryCheck < TIMING_TOLERANCE_MS);
+                            "Rule should be removed from cluster state", meta.getRules().isEmpty());
                 },
-                SCHEDULE_START_TIME_MS + RULE_DURATION_MS + TIMING_TOLERANCE_MS,
+                RULE_DURATION_MS + TIMING_TOLERANCE_MS,
                 TimeUnit.MILLISECONDS);
+
+        start = System.currentTimeMillis();
+        client.prepareIndex("test-index").setSource("field", "value").get();
+        duration = System.currentTimeMillis() - start;
+        assertTrue("Should be fast after rule expiry", duration < TIMING_TOLERANCE_MS);
     }
 }
