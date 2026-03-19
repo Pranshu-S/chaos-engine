@@ -6,6 +6,7 @@ apply plugin: 'eclipse'
 apply plugin: 'opensearch.opensearchplugin'
 apply plugin: 'opensearch.yaml-rest-test'
 apply plugin: 'opensearch.pluginzip'
+apply plugin: 'opensearch.java-agent'
 apply plugin: 'com.diffplug.spotless'
 
 def pluginName = 'opensearch-chaos-engine'
@@ -88,7 +89,7 @@ check.dependsOn 'spotlessCheck'
 
 buildscript {
     ext {
-        opensearch_version = System.getProperty("opensearch.version", "2.17.2-SNAPSHOT")
+        opensearch_version = System.getProperty("opensearch.version", "3.6.0-SNAPSHOT")
     }
 
     repositories {
@@ -111,8 +112,19 @@ repositories {
     maven { url "https://plugins.gradle.org/m2/" }
 }
 
+configurations.all {
+    resolutionStrategy {
+        force 'com.google.errorprone:error_prone_annotations:2.45.0'
+    }
+}
+
+dependencies {
+    testImplementation "org.opensearch:opensearch-agent-bootstrap:${opensearch_version}"
+}
+
 test {
     include '**/*Tests.class'
+    include '**/*IT.class'
 }
 
 task integTest(type: RestIntegTestTask) {
