@@ -29,7 +29,7 @@ public class BlobScope extends ChaosScope {
         while (parser.nextToken() != XContentParser.Token.END_OBJECT) {
             String fieldName = parser.currentName();
             parser.nextToken();
-            if ("buckets".equals(fieldName)) {
+            if ("blobs".equals(fieldName)) {
                 this.buckets = parser.list().stream().map(Object::toString).collect(Collectors.toList());
             }
             else if ("operations".equals(fieldName)){

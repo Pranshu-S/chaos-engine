@@ -1,6 +1,8 @@
 package org.opensearch.chaos.state;
 
 import java.util.Locale;
+
+import org.opensearch.chaos.blob.ThrottleInjection;
 import org.opensearch.chaos.experiments.CPUBurnInjection;
 import org.opensearch.chaos.experiments.LatencyInjection;
 import org.opensearch.chaos.experiments.PacketDropInjection;
@@ -43,7 +45,7 @@ import java.io.IOException;
 public abstract class ChaosExperiment implements Writeable, ToXContentFragment {
 
     public enum ExperimentType {
-        LATENCY, ERROR, PACKET_DROP, MEMORY_PRESSURE, CPU_BURN, RESPONSE_CORRUPTION
+        LATENCY, ERROR, PACKET_DROP, MEMORY_PRESSURE, CPU_BURN, RESPONSE_CORRUPTION, THROTTLE
     }
 
     protected abstract void writeInner(StreamOutput out) throws IOException;
@@ -70,6 +72,8 @@ public abstract class ChaosExperiment implements Writeable, ToXContentFragment {
                 return new MemoryPressureInjection(in);
             case CPU_BURN:
                 return new CPUBurnInjection(in);
+            case THROTTLE:
+                return new ThrottleInjection(in);
             default:
                 throw new IllegalArgumentException("Unknown experiment type: " + type);
         }
@@ -104,6 +108,8 @@ public abstract class ChaosExperiment implements Writeable, ToXContentFragment {
                 return new MemoryPressureInjection(parser);
             case CPU_BURN:
                 return new CPUBurnInjection(parser);
+            case THROTTLE:
+                return new ThrottleInjection(parser);
             default:
                 throw new IllegalArgumentException("Unknown experiment type: " + experimentType);
         }

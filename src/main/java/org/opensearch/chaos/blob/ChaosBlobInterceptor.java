@@ -66,7 +66,10 @@ public class ChaosBlobInterceptor implements BlobContainerInterceptor {
             chaosApplied = true;
 
             try {
+                long chaosStart = System.currentTimeMillis();
                 rule.getExperiment().applyToBlob(blobName);
+                long chaosMs = System.currentTimeMillis() - chaosStart;
+                logger.info("Chaos applied: op=read, blob={}, duration={}ms", blobName, chaosMs);
             } catch (Exception e) {
                 logger.error("Chaos blob injection failed for: {}", blobName, e);
                 throw e;
@@ -100,7 +103,10 @@ public class ChaosBlobInterceptor implements BlobContainerInterceptor {
 
             try {
                 logger.info("Chaos Happening at Blob-Level");
+                long chaosStart = System.currentTimeMillis();
                 rule.getExperiment().applyToBlob(blobName);
+                long chaosMs = System.currentTimeMillis() - chaosStart;
+                logger.info("Chaos applied: op=write, blob={}, duration={}ms", blobName, chaosMs);
             } catch (Exception e) {
                 logger.error("Chaos blob injection failed for: {}", blobName, e);
                 throw new RuntimeException(e);
@@ -132,7 +138,10 @@ public class ChaosBlobInterceptor implements BlobContainerInterceptor {
             chaosApplied = true;
 
             try {
+                long chaosStart = System.currentTimeMillis();
                 rule.getExperiment().applyToBlob(blobName);
+                long chaosMs = System.currentTimeMillis() - chaosStart;
+                logger.info("Chaos applied: op=delete, blob={}, duration={}ms", blobName, chaosMs);
             } catch (Exception e) {
                 logger.error("Chaos blob injection failed for: {}", blobName, e);
                 throw e;
