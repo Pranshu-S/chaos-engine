@@ -1,3 +1,10 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * The OpenSearch Contributors require contributions made to
+ * this file be licensed under the Apache-2.0 license or a
+ * compatible open source license.
+ */
 package org.opensearch.chaos.state;
 
 import java.io.IOException;
@@ -78,7 +85,7 @@ public abstract class ChaosScope implements Writeable, ToXContentFragment {
 
         if (typeName == null) throw new IllegalArgumentException("[scope.type] is required");
 
-        ScopeType scopeType = ScopeType.valueOf(typeName.toUpperCase());
+        ScopeType scopeType = ScopeType.valueOf(typeName.toUpperCase(java.util.Locale.ROOT));
         switch (scopeType) {
             case DIRECTION:
                 return new DirectionScope(parser);

@@ -19,7 +19,7 @@ import org.opensearch.chaos.experiments.LatencyInjection;
 import org.opensearch.chaos.scope.ActionScope;
 import org.opensearch.chaos.scope.NodeScope;
 import org.opensearch.chaos.transport.PutChaosRuleRequest;
-import org.opensearch.client.Client;
+import org.opensearch.transport.client.Client;
 
 /**
  * Integration tests for latency injection functionality in the Chaos Engine. Tests basic latency
