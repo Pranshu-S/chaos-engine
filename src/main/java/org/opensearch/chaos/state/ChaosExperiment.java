@@ -1,3 +1,10 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * The OpenSearch Contributors require contributions made to
+ * this file be licensed under the Apache-2.0 license or a
+ * compatible open source license.
+ */
 package org.opensearch.chaos.state;
 
 import java.io.IOException;
@@ -88,7 +95,8 @@ public abstract class ChaosExperiment implements Writeable, ToXContentFragment {
 
         if (typeName == null) throw new IllegalArgumentException("[experiment.type] is required");
 
-        ExperimentType experimentType = ExperimentType.valueOf(typeName.toUpperCase());
+        ExperimentType experimentType =
+                ExperimentType.valueOf(typeName.toUpperCase(java.util.Locale.ROOT));
         switch (experimentType) {
             case LATENCY:
                 return new LatencyInjection(parser);

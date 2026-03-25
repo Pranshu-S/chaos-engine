@@ -1,3 +1,10 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * The OpenSearch Contributors require contributions made to
+ * this file be licensed under the Apache-2.0 license or a
+ * compatible open source license.
+ */
 package org.opensearch.chaos.experiments;
 
 import static org.opensearch.common.unit.TimeValue.timeValueMillis;
@@ -131,7 +138,7 @@ public class LatencyInjection extends ChaosExperiment {
 
     @Override
     public XContentBuilder toXContent(XContentBuilder builder, Params params) throws IOException {
-        builder.field("type", ExperimentType.LATENCY.toString().toLowerCase());
+        builder.field("type", ExperimentType.LATENCY.toString().toLowerCase(java.util.Locale.ROOT));
         builder.field("delay_ms", delayMs);
         if (jitterMs != null) builder.field("jitter_ms", jitterMs);
         if (sample != null) builder.field("sample", sample);
