@@ -8,6 +8,7 @@
 package org.opensearch.chaos.plugin;
 
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -28,6 +29,7 @@ import org.opensearch.cluster.metadata.IndexNameExpressionResolver;
 import org.opensearch.cluster.metadata.Metadata;
 import org.opensearch.cluster.node.DiscoveryNodes;
 import org.opensearch.cluster.service.ClusterService;
+import org.opensearch.common.blobstore.BlobContainerInterceptor;
 import org.opensearch.common.settings.ClusterSettings;
 import org.opensearch.common.settings.IndexScopedSettings;
 import org.opensearch.common.settings.Setting;
@@ -40,6 +42,7 @@ import org.opensearch.core.xcontent.NamedXContentRegistry;
 import org.opensearch.env.Environment;
 import org.opensearch.env.NodeEnvironment;
 import org.opensearch.plugins.ActionPlugin;
+import org.opensearch.plugins.BlobContainerInterceptorPlugin;
 import org.opensearch.plugins.NetworkPlugin;
 import org.opensearch.plugins.Plugin;
 import org.opensearch.repositories.RepositoriesService;
@@ -68,7 +71,8 @@ import org.opensearch.watcher.ResourceWatcherService;
  * Together, these interfaces allow the plugin to expose user-facing APIs for managing chaos
  * ChaosExperiment, while also injecting behavior directly into the node’s networking layer.
  */
-public class ChaosPlugin extends Plugin implements ActionPlugin, NetworkPlugin {
+public class ChaosPlugin extends Plugin
+        implements ActionPlugin, NetworkPlugin, BlobContainerInterceptorPlugin {
 
     private ChaosService chaosService;
     private TraceService traceService;
@@ -151,5 +155,9 @@ public class ChaosPlugin extends Plugin implements ActionPlugin, NetworkPlugin {
                 new RestListTracesAction(traceService),
                 new RestGetTraceAction(traceService),
                 new RestStopTraceAction(traceService));
+    }
+
+    public List<BlobContainerInterceptor> getBlobContainerInterceptors() {
+        return Collections.emptyList();
     }
 }
