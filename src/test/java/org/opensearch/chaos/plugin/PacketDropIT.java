@@ -54,7 +54,8 @@ public class PacketDropIT extends ChaosIntegTestCase {
                         ruleStartTime,
                         ruleStartTime + RULE_DURATION_MS,
                         experiment,
-                        List.of(scope)));
+                        List.of(scope),
+                        "transport"));
 
         int timeouts = 0;
 
@@ -109,7 +110,8 @@ public class PacketDropIT extends ChaosIntegTestCase {
                         ruleStartTime,
                         ruleStartTime + RULE_DURATION_MS,
                         experiment,
-                        List.of(scope)));
+                        List.of(scope),
+                        "transport"));
 
         int timeouts = 0;
         for (int i = 0; i < REQUESTS; i++) {
@@ -162,7 +164,8 @@ public class PacketDropIT extends ChaosIntegTestCase {
                         ruleStartTime,
                         ruleStartTime + RULE_DURATION_MS,
                         experiment,
-                        List.of(scope)));
+                        List.of(scope),
+                        "transport"));
 
         int timeouts = 0;
         for (int i = 0; i < REQUESTS; i++) {
@@ -217,7 +220,8 @@ public class PacketDropIT extends ChaosIntegTestCase {
                         ruleStartTime,
                         ruleStartTime + RULE_DURATION_MS,
                         experiment,
-                        List.of(scope)));
+                        List.of(scope),
+                        "transport"));
 
         int timeouts = 0;
         for (int i = 0; i < REQUESTS; i++) {
@@ -271,7 +275,8 @@ public class PacketDropIT extends ChaosIntegTestCase {
                         ruleStartTime,
                         ruleStartTime + RULE_DURATION_MS,
                         experiment,
-                        List.of(actionScope, nodeScope)));
+                        List.of(actionScope, nodeScope),
+                        "transport"));
 
         try {
             client.prepareIndex("test-index")

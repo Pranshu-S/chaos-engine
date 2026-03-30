@@ -50,7 +50,8 @@ public class SchedulingRuleIT extends ChaosIntegTestCase {
                         ruleStartTime,
                         ruleEndTime,
                         latency,
-                        List.of(actionScope)));
+                        List.of(actionScope),
+                        "transport"));
 
         long start = System.currentTimeMillis();
         client.prepareIndex("test-index").setSource("field", "value").get();

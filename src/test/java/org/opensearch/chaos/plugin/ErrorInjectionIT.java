@@ -49,7 +49,8 @@ public class ErrorInjectionIT extends ChaosIntegTestCase {
                         ruleStartTime,
                         ruleStartTime + SHORT_RULE_DURATION_MS,
                         experiment,
-                        List.of(scope)));
+                        List.of(scope),
+                        "transport"));
 
         try {
             client.prepareIndex("test-index").setSource("field", "value").get();
@@ -92,7 +93,8 @@ public class ErrorInjectionIT extends ChaosIntegTestCase {
                         ruleStartTime,
                         ruleStartTime + SHORT_RULE_DURATION_MS,
                         experiment,
-                        List.of(scope)));
+                        List.of(scope),
+                        "transport"));
 
         int failures = 0;
         for (int i = 0; i < REQUESTS; i++) {
@@ -140,7 +142,8 @@ public class ErrorInjectionIT extends ChaosIntegTestCase {
                         ruleStartTime,
                         ruleStartTime + SHORT_RULE_DURATION_MS,
                         experiment,
-                        List.of(scope)));
+                        List.of(scope),
+                        "transport"));
 
         int failures = 0;
         for (int i = 0; i < REQUESTS; i++) {
@@ -190,7 +193,8 @@ public class ErrorInjectionIT extends ChaosIntegTestCase {
                         ruleStartTime,
                         ruleStartTime + SHORT_RULE_DURATION_MS,
                         experiment,
-                        List.of(scope)));
+                        List.of(scope),
+                        "transport"));
 
         int failures = 0;
         for (int i = 0; i < REQUESTS; i++) {
@@ -240,7 +244,8 @@ public class ErrorInjectionIT extends ChaosIntegTestCase {
                         ruleStartTime,
                         ruleStartTime + SHORT_RULE_DURATION_MS,
                         experiment,
-                        List.of(nodeScope, actionScope)));
+                        List.of(nodeScope, actionScope),
+                        "transport"));
 
         try {
             client.prepareIndex("test-index").setSource("field", "value").get();

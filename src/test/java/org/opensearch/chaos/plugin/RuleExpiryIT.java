@@ -44,7 +44,12 @@ public class RuleExpiryIT extends ChaosIntegTestCase {
 
         createChaosRule(
                 new PutChaosRuleRequest(
-                        createdTimestamp, ruleStartTime, ruleEndTime, experiment, List.of(scope)));
+                        createdTimestamp,
+                        ruleStartTime,
+                        ruleEndTime,
+                        experiment,
+                        List.of(scope),
+                        "transport"));
 
         assertBusy(
                 () -> {

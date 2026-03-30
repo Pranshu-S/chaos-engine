@@ -121,7 +121,7 @@ public class NodeScope extends ChaosScope {
     }
 
     @Override
-    public boolean matches(String action, DiscoveryNode node) {
+    public boolean matches(String action, DiscoveryNode node, String blobs) {
         if (ids != null && !ids.isEmpty() && !ids.contains(node.getId())) return false;
         if (names != null && !names.isEmpty() && !names.contains(node.getName())) return false;
         if (roles != null && !roles.isEmpty()) {

@@ -67,7 +67,7 @@ public class ActionScope extends ChaosScope {
     }
 
     @Override
-    public boolean matches(String action, DiscoveryNode node) {
+    public boolean matches(String action, DiscoveryNode node, String blobs) {
         if (allowGlobs == null || allowGlobs.isEmpty()) {
             return true;
         }

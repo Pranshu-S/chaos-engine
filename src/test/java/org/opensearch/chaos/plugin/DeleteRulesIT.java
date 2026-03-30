@@ -45,7 +45,12 @@ public class DeleteRulesIT extends ChaosIntegTestCase {
 
         PutChaosRuleRequest request =
                 new PutChaosRuleRequest(
-                        createdTimestamp, ruleStartTime, ruleEndTime, latency, List.of(scope));
+                        createdTimestamp,
+                        ruleStartTime,
+                        ruleEndTime,
+                        latency,
+                        List.of(scope),
+                        "transport");
         PutChaosRuleResponse response = createChaosRule(request);
 
         String ruleId = response.getId();
@@ -104,7 +109,7 @@ public class DeleteRulesIT extends ChaosIntegTestCase {
         long past = System.currentTimeMillis() - (RULE_DURATION_MS * 2);
         PutChaosRuleRequest request =
                 new PutChaosRuleRequest(
-                        past, past, past + RULE_DURATION_MS, latency, List.of(scope));
+                        past, past, past + RULE_DURATION_MS, latency, List.of(scope), "transport");
         PutChaosRuleResponse response = createChaosRule(request);
 
         DeleteChaosRuleResponse deleteResponse =
@@ -135,7 +140,8 @@ public class DeleteRulesIT extends ChaosIntegTestCase {
                         ruleStartTime,
                         ruleEndTime,
                         latency,
-                        List.of(actionScope));
+                        List.of(actionScope),
+                        "transport");
         PutChaosRuleResponse response = createChaosRule(request);
 
         DeleteChaosRuleResponse deleteAttempt =

@@ -52,7 +52,8 @@ public class PutRuleIT extends ChaosIntegTestCase {
                                 ruleStartTime,
                                 ruleEndTime,
                                 experiment,
-                                List.of(scope)));
+                                List.of(scope),
+                                "transport"));
 
         ClusterState state =
                 client.admin().cluster().prepareState().clear().setMetadata(true).get().getState();
