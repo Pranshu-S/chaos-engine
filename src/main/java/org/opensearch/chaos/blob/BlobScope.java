@@ -1,6 +1,7 @@
 package org.opensearch.chaos.blob;
 
 import org.opensearch.chaos.state.ChaosScope;
+import org.opensearch.cluster.node.DiscoveryNode;
 import org.opensearch.core.common.io.stream.StreamInput;
 import org.opensearch.core.common.io.stream.StreamOutput;
 import org.opensearch.core.xcontent.XContentBuilder;
@@ -19,6 +20,12 @@ public class BlobScope extends ChaosScope {
 
     private List<String> buckets;
     private List<String> operations;
+
+    public BlobScope (List<String> buckets, List<String> operations)
+    {
+        this.buckets = buckets;
+        this.operations = operations;
+    }
 
     public BlobScope (StreamInput in) throws IOException{
         this.buckets = in.readOptionalStringList();
@@ -71,5 +78,11 @@ public class BlobScope extends ChaosScope {
     public boolean matchesOperation(String operation) {
         if (this.operations == null || this.operations.isEmpty()) return true;
         return this.operations.contains(operation);
+    }
+
+    @Override
+    public boolean matches(String action, DiscoveryNode node, String buckets) {
+        if (buckets == null) return true;
+        return matchesBlob(buckets);
     }
 }

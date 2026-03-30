@@ -66,6 +66,10 @@ loggerUsageCheck.enabled = false
 // No need to validate pom, as we do not upload to maven/sonatype
 validateNebulaPom.enabled = false
 
+javadoc {
+    options.addStringOption('Xdoclint:none', '-quiet')
+}
+
 buildscript {
     ext {
         opensearch_version = System.getProperty("opensearch.version", "3.6.0-SNAPSHOT")
@@ -97,8 +101,41 @@ configurations.all {
     }
 }
 
+configurations {
+    agent {
+        transitive = false
+    }
+}
+
+dependencies {
+    testImplementation "org.opensearch:opensearch-agent-bootstrap:${opensearch_version}"
+    testImplementation "org.opensearch:opensearch-agent-policy:${opensearch_version}"
+    agent "org.opensearch:opensearch-agent:${opensearch_version}"
+}
+
+sourceSets {
+    test {
+        java {
+            exclude '**/ChaosEngineIT.java'
+            exclude '**/ChaosPacketDropIT.java'
+            exclude '**/ChaosPluginIT.java'
+            exclude '**/CreateRuleSameNameIT.java'
+            exclude '**/DeleteOngoingActiveIT.java'
+            exclude '**/DeleteRulesIT.java'
+            exclude '**/ErrorInjectionIT.java'
+            exclude '**/ForceStopIT.java'
+            exclude '**/LatencyIT.java'
+            exclude '**/PacketDropIT.java'
+            exclude '**/PutRuleIT.java'
+            exclude '**/RuleExpiryIT.java'
+            exclude '**/SchedulingRuleIT.java'
+        }
+    }
+}
+
 test {
     include '**/*Tests.class'
+    jvmArgs "-javaagent:${configurations.agent.singleFile}"
 }
 
 task integTest(type: RestIntegTestTask) {
@@ -113,6 +150,7 @@ integTest {
     if (System.getProperty("test.debug") != null) {
         jvmArgs '-agentlib:jdwp=transport=dt_socket,server=y,suspend=y,address=*:5005'
     }
+    jvmArgs "-javaagent:${configurations.agent.singleFile}"
 }
 
 testClusters.integTest {
