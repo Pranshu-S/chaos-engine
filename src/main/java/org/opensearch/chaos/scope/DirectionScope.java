@@ -61,7 +61,7 @@ public class DirectionScope extends ChaosScope {
     }
 
     @Override
-    public boolean matches(String action, DiscoveryNode node, String blobs) {
+    public boolean matches(String action, DiscoveryNode node) {
         if (direction == null) return true;
         switch (direction) {
             case "outbound":

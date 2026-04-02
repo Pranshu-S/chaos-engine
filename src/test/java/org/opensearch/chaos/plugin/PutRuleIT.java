@@ -17,6 +17,7 @@ import org.opensearch.chaos.experiments.LatencyInjection;
 import org.opensearch.chaos.scope.ActionScope;
 import org.opensearch.chaos.state.ChaosMetadata;
 import org.opensearch.chaos.state.ChaosRule;
+import org.opensearch.chaos.state.InterceptLayer;
 import org.opensearch.chaos.transport.PutChaosRuleRequest;
 import org.opensearch.chaos.transport.PutChaosRuleResponse;
 import org.opensearch.cluster.ClusterState;
@@ -53,7 +54,7 @@ public class PutRuleIT extends ChaosIntegTestCase {
                                 ruleEndTime,
                                 experiment,
                                 List.of(scope),
-                                "transport"));
+                                InterceptLayer.TRANSPORT));
 
         ClusterState state =
                 client.admin().cluster().prepareState().clear().setMetadata(true).get().getState();

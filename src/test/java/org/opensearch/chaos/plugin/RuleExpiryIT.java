@@ -17,6 +17,7 @@ import org.opensearch.action.bulk.BulkAction;
 import org.opensearch.chaos.experiments.LatencyInjection;
 import org.opensearch.chaos.scope.ActionScope;
 import org.opensearch.chaos.state.ChaosMetadata;
+import org.opensearch.chaos.state.InterceptLayer;
 import org.opensearch.chaos.transport.PutChaosRuleRequest;
 import org.opensearch.transport.client.Client;
 
@@ -49,7 +50,7 @@ public class RuleExpiryIT extends ChaosIntegTestCase {
                         ruleEndTime,
                         experiment,
                         List.of(scope),
-                        "transport"));
+                        InterceptLayer.TRANSPORT));
 
         assertBusy(
                 () -> {

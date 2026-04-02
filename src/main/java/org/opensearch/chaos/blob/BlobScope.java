@@ -12,7 +12,6 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import org.opensearch.chaos.state.ChaosScope;
-import org.opensearch.cluster.node.DiscoveryNode;
 import org.opensearch.core.common.io.stream.StreamInput;
 import org.opensearch.core.common.io.stream.StreamOutput;
 import org.opensearch.core.xcontent.XContentBuilder;
@@ -69,10 +68,10 @@ public class BlobScope extends ChaosScope {
         return b;
     }
 
-    public boolean matchesBlob(String blobName) {
+    public boolean blobFilter(String blobName) {
         if (this.blobs == null || this.blobs.isEmpty()) return true;
-        for (String bucket : this.blobs) {
-            if (blobName.contains(bucket)) return true;
+        for (String blob : this.blobs) {
+            if (blobName.contains(blob)) return true;
         }
         return false;
     }
@@ -80,11 +79,5 @@ public class BlobScope extends ChaosScope {
     public boolean matchesOperation(String operation) {
         if (this.operations == null || this.operations.isEmpty()) return true;
         return this.operations.contains(operation);
-    }
-
-    @Override
-    public boolean matches(String action, DiscoveryNode node, String blobs) {
-        if (blobs == null) return true;
-        return matchesBlob(blobs);
     }
 }

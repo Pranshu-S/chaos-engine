@@ -10,12 +10,14 @@ package org.opensearch.chaos.transport;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
 import org.opensearch.action.ActionRequestValidationException;
 import org.opensearch.action.support.clustermanager.ClusterManagerNodeRequest;
 import org.opensearch.chaos.state.ChaosExperiment;
 import org.opensearch.chaos.state.ChaosScope;
+import org.opensearch.chaos.state.InterceptLayer;
 import org.opensearch.core.common.io.stream.StreamInput;
 import org.opensearch.core.common.io.stream.StreamOutput;
 import org.opensearch.core.xcontent.ToXContentObject;
@@ -32,7 +34,7 @@ public class PutChaosRuleRequest extends ClusterManagerNodeRequest<PutChaosRuleR
     private final long endTimestamp;
     private final ChaosExperiment experiment;
     private final List<ChaosScope> scopes;
-    private final String target;
+    private final InterceptLayer target;
 
     public long getCreatedTimestamp() {
         return createdTimestamp;
@@ -54,7 +56,7 @@ public class PutChaosRuleRequest extends ClusterManagerNodeRequest<PutChaosRuleR
         return scopes;
     }
 
-    public String getTarget() {
+    public InterceptLayer getTarget() {
         return target;
     }
 
@@ -64,7 +66,7 @@ public class PutChaosRuleRequest extends ClusterManagerNodeRequest<PutChaosRuleR
             long endTimestamp,
             ChaosExperiment experiment,
             List<ChaosScope> scopes,
-            String target) {
+            InterceptLayer target) {
         this.createdTimestamp = createdTimestamp;
         this.startTimestamp = startTimestamp;
         this.endTimestamp = endTimestamp;
@@ -86,7 +88,7 @@ public class PutChaosRuleRequest extends ClusterManagerNodeRequest<PutChaosRuleR
             tmp.add(ChaosScope.readFrom(in));
         }
         this.scopes = List.copyOf(tmp);
-        this.target = in.readString();
+        this.target = in.readEnum(InterceptLayer.class);
     }
 
     @Override
@@ -100,7 +102,7 @@ public class PutChaosRuleRequest extends ClusterManagerNodeRequest<PutChaosRuleR
         for (ChaosScope s : scopes) {
             s.writeTo(out);
         }
-        out.writeString(target);
+        out.writeEnum(target);
     }
 
     @Override
@@ -117,7 +119,7 @@ public class PutChaosRuleRequest extends ClusterManagerNodeRequest<PutChaosRuleR
         ChaosExperiment experiment = null;
         List<ChaosScope> scopes = new ArrayList<>();
 
-        String target = "all";
+        InterceptLayer target = InterceptLayer.ALL;
 
         XContentParserUtils.ensureExpectedToken(
                 XContentParser.Token.START_OBJECT, parser.currentToken(), parser);
@@ -142,7 +144,7 @@ public class PutChaosRuleRequest extends ClusterManagerNodeRequest<PutChaosRuleR
                     }
                 }
                 case "target" -> {
-                    target = parser.text();
+                    InterceptLayer.valueOf(parser.text().toUpperCase(Locale.ROOT));
                 }
                 default -> parser.skipChildren();
             }

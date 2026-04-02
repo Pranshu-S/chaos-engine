@@ -67,7 +67,7 @@ public abstract class ChaosScope implements Writeable, ToXContentFragment {
      * @param node The target node for the request.
      * @return true if this scope matches the request, false otherwise.
      */
-    public boolean matches(String action, DiscoveryNode node, String blobs) {
+    public boolean matches(String action, DiscoveryNode node) {
         return false;
     }
 

@@ -17,6 +17,7 @@ import org.opensearch.action.index.IndexResponse;
 import org.opensearch.chaos.experiments.ErrorInjection;
 import org.opensearch.chaos.scope.ActionScope;
 import org.opensearch.chaos.scope.NodeScope;
+import org.opensearch.chaos.state.InterceptLayer;
 import org.opensearch.chaos.transport.PutChaosRuleRequest;
 import org.opensearch.transport.client.Client;
 
@@ -50,7 +51,7 @@ public class ErrorInjectionIT extends ChaosIntegTestCase {
                         ruleStartTime + SHORT_RULE_DURATION_MS,
                         experiment,
                         List.of(scope),
-                        "transport"));
+                        InterceptLayer.TRANSPORT));
 
         try {
             client.prepareIndex("test-index").setSource("field", "value").get();
@@ -94,7 +95,7 @@ public class ErrorInjectionIT extends ChaosIntegTestCase {
                         ruleStartTime + SHORT_RULE_DURATION_MS,
                         experiment,
                         List.of(scope),
-                        "transport"));
+                        InterceptLayer.TRANSPORT));
 
         int failures = 0;
         for (int i = 0; i < REQUESTS; i++) {
@@ -143,7 +144,7 @@ public class ErrorInjectionIT extends ChaosIntegTestCase {
                         ruleStartTime + SHORT_RULE_DURATION_MS,
                         experiment,
                         List.of(scope),
-                        "transport"));
+                        InterceptLayer.TRANSPORT));
 
         int failures = 0;
         for (int i = 0; i < REQUESTS; i++) {
@@ -194,7 +195,7 @@ public class ErrorInjectionIT extends ChaosIntegTestCase {
                         ruleStartTime + SHORT_RULE_DURATION_MS,
                         experiment,
                         List.of(scope),
-                        "transport"));
+                        InterceptLayer.TRANSPORT));
 
         int failures = 0;
         for (int i = 0; i < REQUESTS; i++) {
@@ -245,7 +246,7 @@ public class ErrorInjectionIT extends ChaosIntegTestCase {
                         ruleStartTime + SHORT_RULE_DURATION_MS,
                         experiment,
                         List.of(nodeScope, actionScope),
-                        "transport"));
+                        InterceptLayer.TRANSPORT));
 
         try {
             client.prepareIndex("test-index").setSource("field", "value").get();

@@ -13,6 +13,7 @@ import java.util.List;
 import org.opensearch.chaos.blob.BlobScope;
 import org.opensearch.chaos.experiments.LatencyInjection;
 import org.opensearch.chaos.scope.ActionScope;
+import org.opensearch.chaos.state.InterceptLayer;
 import org.opensearch.chaos.transport.PutChaosRuleRequest;
 
 /**
@@ -43,13 +44,13 @@ public class BlobScopeIT extends ChaosIntegTestCase {
                         ruleStartTime + RULE_DURATION_MS,
                         experiment,
                         List.of(scope),
-                        "blob"));
+                        InterceptLayer.BLOB));
 
         long start = System.currentTimeMillis();
-        client().admin().cluster().prepareHealth().get();
+        client().prepareIndex("test-index").setSource("field", "value").get();
         long duration = System.currentTimeMillis() - start;
         assertTrue(
-                "Blob-scoped rule should not affect transport operations",
+                "Blob-scoped rule should not affect transport operations, took " + duration + "ms",
                 duration < TIMING_TOLERANCE_MS);
     }
 
@@ -59,7 +60,7 @@ public class BlobScopeIT extends ChaosIntegTestCase {
      */
     public void testTransportScopeAffectsTransport() throws Exception {
         LatencyInjection experiment = new LatencyInjection(LATENCY_MS, null, null, null);
-        ActionScope scope = new ActionScope(List.of("cluster:*"));
+        ActionScope scope = new ActionScope(List.of("indices:*"));
 
         long createdTimestamp = System.currentTimeMillis();
         long ruleStartTime = createdTimestamp;
@@ -71,10 +72,10 @@ public class BlobScopeIT extends ChaosIntegTestCase {
                         ruleStartTime + RULE_DURATION_MS,
                         experiment,
                         List.of(scope),
-                        "transport"));
+                        InterceptLayer.BLOB));
 
         long start = System.currentTimeMillis();
-        client().admin().cluster().prepareHealth().get();
+        client().prepareIndex("test-index").setSource("field", "value").get();
         long duration = System.currentTimeMillis() - start;
         assertTrue(
                 "Transport-scoped rule should inject latency, took " + duration + "ms",

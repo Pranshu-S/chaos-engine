@@ -12,6 +12,7 @@ import java.util.Objects;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.opensearch.chaos.service.ChaosService;
+import org.opensearch.chaos.state.InterceptLayer;
 import org.opensearch.core.transport.TransportResponse;
 import org.opensearch.threadpool.ThreadPool;
 import org.opensearch.transport.Transport;
@@ -47,18 +48,12 @@ public class ChaosTransportInterceptor implements TransportInterceptor {
                             () -> sender.sendRequest(connection, action, request, options, handler);
 
                     for (var rule : chaosService.getActiveRules()) {
-                        String target = rule.getTarget();
-                        if ("blob".equals(target)) continue;
+                        if (rule.getTarget() == InterceptLayer.BLOB) continue;
                         var scopes = rule.getActiveScopes();
                         if (scopes != null
                                 && !scopes.isEmpty()
                                 && scopes.stream()
-                                        .allMatch(
-                                                s ->
-                                                        s.matches(
-                                                                action,
-                                                                connection.getNode(),
-                                                                null))) {
+                                        .allMatch(s -> s.matches(action, connection.getNode()))) {
                             proceed =
                                     rule.getExperiment()
                                             .apply(

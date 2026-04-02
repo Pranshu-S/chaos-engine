@@ -14,6 +14,7 @@ import org.opensearch.action.bulk.BulkAction;
 import org.opensearch.chaos.experiments.LatencyInjection;
 import org.opensearch.chaos.scope.ActionScope;
 import org.opensearch.chaos.state.ChaosMetadata;
+import org.opensearch.chaos.state.InterceptLayer;
 import org.opensearch.chaos.transport.DeleteChaosRuleAction;
 import org.opensearch.chaos.transport.DeleteChaosRuleRequest;
 import org.opensearch.chaos.transport.DeleteChaosRuleResponse;
@@ -50,7 +51,7 @@ public class DeleteRulesIT extends ChaosIntegTestCase {
                         ruleEndTime,
                         latency,
                         List.of(scope),
-                        "transport");
+                        InterceptLayer.TRANSPORT);
         PutChaosRuleResponse response = createChaosRule(request);
 
         String ruleId = response.getId();
@@ -109,7 +110,12 @@ public class DeleteRulesIT extends ChaosIntegTestCase {
         long past = System.currentTimeMillis() - (RULE_DURATION_MS * 2);
         PutChaosRuleRequest request =
                 new PutChaosRuleRequest(
-                        past, past, past + RULE_DURATION_MS, latency, List.of(scope), "transport");
+                        past,
+                        past,
+                        past + RULE_DURATION_MS,
+                        latency,
+                        List.of(scope),
+                        InterceptLayer.TRANSPORT);
         PutChaosRuleResponse response = createChaosRule(request);
 
         DeleteChaosRuleResponse deleteResponse =
@@ -141,7 +147,7 @@ public class DeleteRulesIT extends ChaosIntegTestCase {
                         ruleEndTime,
                         latency,
                         List.of(actionScope),
-                        "transport");
+                        InterceptLayer.TRANSPORT);
         PutChaosRuleResponse response = createChaosRule(request);
 
         DeleteChaosRuleResponse deleteAttempt =

@@ -19,6 +19,7 @@ import org.opensearch.action.search.SearchResponse;
 import org.opensearch.chaos.experiments.PacketDropInjection;
 import org.opensearch.chaos.scope.ActionScope;
 import org.opensearch.chaos.scope.NodeScope;
+import org.opensearch.chaos.state.InterceptLayer;
 import org.opensearch.chaos.transport.PutChaosRuleRequest;
 import org.opensearch.transport.client.Client;
 
@@ -55,7 +56,7 @@ public class PacketDropIT extends ChaosIntegTestCase {
                         ruleStartTime + RULE_DURATION_MS,
                         experiment,
                         List.of(scope),
-                        "transport"));
+                        InterceptLayer.TRANSPORT));
 
         int timeouts = 0;
 
@@ -111,7 +112,7 @@ public class PacketDropIT extends ChaosIntegTestCase {
                         ruleStartTime + RULE_DURATION_MS,
                         experiment,
                         List.of(scope),
-                        "transport"));
+                        InterceptLayer.TRANSPORT));
 
         int timeouts = 0;
         for (int i = 0; i < REQUESTS; i++) {
@@ -165,7 +166,7 @@ public class PacketDropIT extends ChaosIntegTestCase {
                         ruleStartTime + RULE_DURATION_MS,
                         experiment,
                         List.of(scope),
-                        "transport"));
+                        InterceptLayer.TRANSPORT));
 
         int timeouts = 0;
         for (int i = 0; i < REQUESTS; i++) {
@@ -221,7 +222,7 @@ public class PacketDropIT extends ChaosIntegTestCase {
                         ruleStartTime + RULE_DURATION_MS,
                         experiment,
                         List.of(scope),
-                        "transport"));
+                        InterceptLayer.TRANSPORT));
 
         int timeouts = 0;
         for (int i = 0; i < REQUESTS; i++) {
@@ -276,7 +277,7 @@ public class PacketDropIT extends ChaosIntegTestCase {
                         ruleStartTime + RULE_DURATION_MS,
                         experiment,
                         List.of(actionScope, nodeScope),
-                        "transport"));
+                        InterceptLayer.TRANSPORT));
 
         try {
             client.prepareIndex("test-index")

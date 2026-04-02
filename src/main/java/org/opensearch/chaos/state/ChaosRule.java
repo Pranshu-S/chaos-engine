@@ -32,7 +32,7 @@ public class ChaosRule implements Writeable, ToXContentFragment {
     private final ChaosExperiment experiment;
     private final List<ChaosScope> scopes;
 
-    private final String target;
+    private final InterceptLayer target;
 
     public String getId() {
         return id;
@@ -66,7 +66,7 @@ public class ChaosRule implements Writeable, ToXContentFragment {
         return scopes;
     }
 
-    public String getTarget() {
+    public InterceptLayer getTarget() {
         return target;
     }
 
@@ -77,7 +77,7 @@ public class ChaosRule implements Writeable, ToXContentFragment {
             long endTimestamp,
             ChaosExperiment experiment,
             List<ChaosScope> scopes,
-            String target) {
+            InterceptLayer target) {
         this.id = id;
         this.createdTimestamp = createdTimestamp;
         this.startTimestamp = startTimestamp;
@@ -99,7 +99,7 @@ public class ChaosRule implements Writeable, ToXContentFragment {
         for (int i = 0; i < numScopes; i++) {
             scopes.add(ChaosScope.readFrom(in));
         }
-        this.target = in.readString();
+        this.target = in.readEnum(InterceptLayer.class);
     }
 
     @Override
@@ -113,7 +113,7 @@ public class ChaosRule implements Writeable, ToXContentFragment {
         for (ChaosScope scope : scopes) {
             scope.writeTo(out);
         }
-        out.writeString(target);
+        out.writeEnum(target);
     }
 
     @Override
