@@ -144,7 +144,7 @@ public class PutChaosRuleRequest extends ClusterManagerNodeRequest<PutChaosRuleR
                     }
                 }
                 case "target" -> {
-                    InterceptLayer.valueOf(parser.text().toUpperCase(Locale.ROOT));
+                    target = InterceptLayer.valueOf(parser.text().toUpperCase(Locale.ROOT));
                 }
                 default -> parser.skipChildren();
             }

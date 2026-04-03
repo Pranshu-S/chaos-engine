@@ -72,7 +72,7 @@ public class BlobScopeIT extends ChaosIntegTestCase {
                         ruleStartTime + RULE_DURATION_MS,
                         experiment,
                         List.of(scope),
-                        InterceptLayer.BLOB));
+                        InterceptLayer.TRANSPORT));
 
         long start = System.currentTimeMillis();
         client().prepareIndex("test-index").setSource("field", "value").get();
