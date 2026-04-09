@@ -119,7 +119,7 @@ public class PutChaosRuleRequest extends ClusterManagerNodeRequest<PutChaosRuleR
         ChaosExperiment experiment = null;
         List<ChaosScope> scopes = new ArrayList<>();
 
-        InterceptLayer target = InterceptLayer.ALL;
+        InterceptLayer target = null;
 
         XContentParserUtils.ensureExpectedToken(
                 XContentParser.Token.START_OBJECT, parser.currentToken(), parser);
@@ -148,6 +148,10 @@ public class PutChaosRuleRequest extends ClusterManagerNodeRequest<PutChaosRuleR
                 }
                 default -> parser.skipChildren();
             }
+        }
+
+        if (target == null) {
+            throw new IllegalArgumentException("[target] must be provided");
         }
 
         if (experiment == null) {

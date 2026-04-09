@@ -17,9 +17,19 @@ import org.opensearch.core.common.io.stream.StreamOutput;
 import org.opensearch.core.xcontent.XContentBuilder;
 import org.opensearch.core.xcontent.XContentParser;
 
+/**
+ * Scope that targets blob store operations. Filters chaos injection by blob name substrings and
+ * operation type (read, write, delete).
+ */
 public class BlobScope extends ChaosScope {
 
+    private static final String BLOBS_FIELD = "blobs";
+    private static final String OPERATIONS_FIELD = "operations";
+
+    /** Blob name substrings to match against. If null or empty, matches all blobs. */
     private List<String> blobs;
+
+    /** Allowed operations ("read", "write", "delete"). If null or empty, matches all operations. */
     private List<String> operations;
 
     public BlobScope(List<String> blobs, List<String> operations) {
@@ -36,14 +46,15 @@ public class BlobScope extends ChaosScope {
         while (parser.nextToken() != XContentParser.Token.END_OBJECT) {
             String fieldName = parser.currentName();
             parser.nextToken();
-            if ("blobs".equals(fieldName)) {
+            if (BLOBS_FIELD.equals(fieldName)) {
                 this.blobs =
                         parser.list().stream().map(Object::toString).collect(Collectors.toList());
-            } else if ("operations".equals(fieldName)) {
+            } else if (OPERATIONS_FIELD.equals(fieldName)) {
                 this.operations =
                         parser.list().stream().map(Object::toString).collect(Collectors.toList());
             } else {
-                parser.skipChildren();
+                throw new IllegalArgumentException(
+                        "Unknown field [" + fieldName + "] in BlobScope");
             }
         }
     }
@@ -62,12 +73,16 @@ public class BlobScope extends ChaosScope {
     @Override
     public XContentBuilder toXContent(XContentBuilder b, Params p) throws IOException {
         b.startObject();
-        if (blobs != null) b.field("blobs", blobs);
-        if (operations != null) b.field("operations", operations);
+        if (blobs != null) b.field(BLOBS_FIELD, blobs);
+        if (operations != null) b.field(OPERATIONS_FIELD, operations);
         b.endObject();
         return b;
     }
 
+    /**
+     * Returns {@code true} if the given blob name matches this scope. Matches if {@code blobs} is
+     * null/empty (wildcard) or if the blob name contains any of the configured substrings.
+     */
     public boolean blobFilter(String blobName) {
         if (this.blobs == null || this.blobs.isEmpty()) return true;
         for (String blob : this.blobs) {
@@ -76,6 +91,10 @@ public class BlobScope extends ChaosScope {
         return false;
     }
 
+    /**
+     * Returns {@code true} if the given operation matches this scope. Matches if {@code operations}
+     * is null/empty (wildcard) or if the operation is contained in the configured list.
+     */
     public boolean matchesOperation(String operation) {
         if (this.operations == null || this.operations.isEmpty()) return true;
         return this.operations.contains(operation);

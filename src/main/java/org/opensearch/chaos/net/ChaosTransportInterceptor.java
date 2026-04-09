@@ -47,8 +47,7 @@ public class ChaosTransportInterceptor implements TransportInterceptor {
                     Runnable proceed =
                             () -> sender.sendRequest(connection, action, request, options, handler);
 
-                    for (var rule : chaosService.getActiveRules()) {
-                        if (rule.getTarget() == InterceptLayer.BLOB) continue;
+                    for (var rule : chaosService.getActiveRulesForLayer(InterceptLayer.TRANSPORT)) {
                         var scopes = rule.getActiveScopes();
                         if (scopes != null
                                 && !scopes.isEmpty()
