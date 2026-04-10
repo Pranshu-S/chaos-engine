@@ -1,3 +1,10 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * The OpenSearch Contributors require contributions made to
+ * this file be licensed under the Apache-2.0 license or a
+ * compatible open source license.
+ */
 package org.opensearch.chaos.experiments;
 
 import static org.opensearch.common.unit.TimeValue.timeValueMillis;
@@ -102,5 +109,27 @@ public class MemoryPressureInjection extends ChaosExperiment {
         builder.field("memory_to_consume_mb", memoryToConsumeMB);
         builder.field("hold_duration_ms", holdDurationMs);
         return builder;
+    }
+
+    @Override
+    public void applyToBlob(String blobName) throws Exception {
+        log.info(
+                "Consuming {}MB memory for {}ms on blob: {}",
+                memoryToConsumeMB,
+                holdDurationMs,
+                blobName);
+
+        byte[] memory = new byte[(int) (memoryToConsumeMB * 1024 * 1024)];
+        synchronized (memoryHolders) {
+            memoryHolders.add(memory);
+        }
+
+        Thread.sleep(holdDurationMs);
+
+        synchronized (memoryHolders) {
+            memoryHolders.remove(memory);
+        }
+
+        log.info("Released {}MB memory on blob: {}", memoryToConsumeMB, blobName);
     }
 }

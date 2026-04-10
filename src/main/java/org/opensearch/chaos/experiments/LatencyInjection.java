@@ -1,8 +1,16 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * The OpenSearch Contributors require contributions made to
+ * this file be licensed under the Apache-2.0 license or a
+ * compatible open source license.
+ */
 package org.opensearch.chaos.experiments;
 
 import static org.opensearch.common.unit.TimeValue.timeValueMillis;
 
 import java.io.IOException;
+import java.util.Locale;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -131,11 +139,26 @@ public class LatencyInjection extends ChaosExperiment {
 
     @Override
     public XContentBuilder toXContent(XContentBuilder builder, Params params) throws IOException {
-        builder.field("type", ExperimentType.LATENCY.toString().toLowerCase());
+        builder.field("type", ExperimentType.LATENCY.toString().toLowerCase(Locale.ROOT));
         builder.field("delay_ms", delayMs);
         if (jitterMs != null) builder.field("jitter_ms", jitterMs);
         if (sample != null) builder.field("sample", sample);
         if (threadPoolName != null) builder.field("thread_pool", threadPoolName);
         return builder;
+    }
+
+    @Override
+    public void applyToBlob(String blobName) throws Exception {
+        double randomSample = Math.random();
+        if (sample != null && randomSample > sample) {
+            log.debug(
+                    "Skipping latency injection - sample {} > threshold {}", randomSample, sample);
+            return;
+        }
+        long jitter = (jitterMs != null && jitterMs > 0) ? (long) (Math.random() * jitterMs) : 0;
+        long totalDelay = delayMs + jitter;
+        log.info("Applying latency injection to blob: {} with delay {}ms", blobName, totalDelay);
+        Thread.sleep(totalDelay);
+        log.info("Completed latency injection to blob: {}", blobName);
     }
 }

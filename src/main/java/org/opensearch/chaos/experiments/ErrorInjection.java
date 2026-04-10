@@ -1,3 +1,10 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * The OpenSearch Contributors require contributions made to
+ * this file be licensed under the Apache-2.0 license or a
+ * compatible open source license.
+ */
 package org.opensearch.chaos.experiments;
 
 import java.io.IOException;
@@ -94,5 +101,19 @@ public class ErrorInjection extends ChaosExperiment {
         if (errorMessage != null) builder.field("error_message", errorMessage);
         if (errorRate != null) builder.field("error_rate", errorRate);
         return builder;
+    }
+
+    @Override
+    public void applyToBlob(String blobName) throws Exception {
+        double errorProbability = Math.random();
+        if (errorRate != null && Math.random() > errorProbability) {
+            return;
+        }
+        log.info(
+                "Injecting error {} with message: {} to blob: {}",
+                errorCode,
+                errorMessage,
+                blobName);
+        throw new RuntimeException("Chaos Error " + errorCode + ": " + errorMessage);
     }
 }

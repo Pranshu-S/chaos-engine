@@ -15,7 +15,6 @@ import java.text.ParseException;
 import java.util.Collection;
 import java.util.Collections;
 
-import org.apache.http.util.EntityUtils;
 import org.opensearch.client.Request;
 import org.opensearch.client.Response;
 import org.opensearch.plugins.Plugin;
@@ -34,7 +33,9 @@ public class ChaosPluginIT extends OpenSearchIntegTestCase {
 
     public void testPluginInstalled() throws IOException, ParseException {
         Response response = getRestClient().performRequest(new Request("GET", "/_cat/plugins"));
-        String body = EntityUtils.toString(response.getEntity(), StandardCharsets.UTF_8);
+        String body =
+                new String(
+                        response.getEntity().getContent().readAllBytes(), StandardCharsets.UTF_8);
 
         logger.info("response body: {}", body);
         assertThat(body, containsString("chaos"));

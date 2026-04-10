@@ -1,7 +1,16 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * The OpenSearch Contributors require contributions made to
+ * this file be licensed under the Apache-2.0 license or a
+ * compatible open source license.
+ */
 package org.opensearch.chaos.state;
 
 import java.io.IOException;
+import java.util.Locale;
 
+import org.opensearch.chaos.blob.BlobScope;
 import org.opensearch.chaos.scope.ActionScope;
 import org.opensearch.chaos.scope.DirectionScope;
 import org.opensearch.chaos.scope.NodeScope;
@@ -22,7 +31,8 @@ public abstract class ChaosScope implements Writeable, ToXContentFragment {
     public enum ScopeType {
         DIRECTION,
         NODE,
-        ACTION
+        ACTION,
+        BLOB
     }
 
     protected abstract void writeInner(StreamOutput out) throws IOException;
@@ -44,6 +54,8 @@ public abstract class ChaosScope implements Writeable, ToXContentFragment {
                 return new NodeScope(in);
             case ACTION:
                 return new ActionScope(in);
+            case BLOB:
+                return new BlobScope(in);
             default:
                 throw new IllegalArgumentException("Unknown scope type: " + type);
         }
@@ -56,7 +68,7 @@ public abstract class ChaosScope implements Writeable, ToXContentFragment {
      * @param node The target node for the request.
      * @return true if this scope matches the request, false otherwise.
      */
-    public boolean matches(String action, DiscoveryNode node) {
+    public boolean matches(String action, DiscoveryNode node, String blobs) {
         return false;
     }
 
@@ -78,7 +90,7 @@ public abstract class ChaosScope implements Writeable, ToXContentFragment {
 
         if (typeName == null) throw new IllegalArgumentException("[scope.type] is required");
 
-        ScopeType scopeType = ScopeType.valueOf(typeName.toUpperCase());
+        ScopeType scopeType = ScopeType.valueOf(typeName.toUpperCase(Locale.ROOT));
         switch (scopeType) {
             case DIRECTION:
                 return new DirectionScope(parser);
@@ -86,6 +98,8 @@ public abstract class ChaosScope implements Writeable, ToXContentFragment {
                 return new NodeScope(parser);
             case ACTION:
                 return new ActionScope(parser);
+            case BLOB:
+                return new BlobScope(parser);
             default:
                 throw new IllegalArgumentException("Unknown experiment type: " + scopeType);
         }

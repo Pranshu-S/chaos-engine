@@ -1,6 +1,14 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * The OpenSearch Contributors require contributions made to
+ * this file be licensed under the Apache-2.0 license or a
+ * compatible open source license.
+ */
 package org.opensearch.chaos.state;
 
 import java.io.IOException;
+import java.util.Locale;
 
 import org.opensearch.chaos.experiments.CPUBurnInjection;
 import org.opensearch.chaos.experiments.ErrorInjection;
@@ -88,7 +96,7 @@ public abstract class ChaosExperiment implements Writeable, ToXContentFragment {
 
         if (typeName == null) throw new IllegalArgumentException("[experiment.type] is required");
 
-        ExperimentType experimentType = ExperimentType.valueOf(typeName.toUpperCase());
+        ExperimentType experimentType = ExperimentType.valueOf(typeName.toUpperCase(Locale.ROOT));
         switch (experimentType) {
             case LATENCY:
                 return new LatencyInjection(parser);
@@ -114,4 +122,6 @@ public abstract class ChaosExperiment implements Writeable, ToXContentFragment {
             TransportResponseHandler<?> handler,
             ThreadPool threadPool)
             throws Exception;
+
+    public void applyToBlob(String blobName) throws Exception {}
 }

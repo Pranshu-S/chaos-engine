@@ -1,3 +1,10 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * The OpenSearch Contributors require contributions made to
+ * this file be licensed under the Apache-2.0 license or a
+ * compatible open source license.
+ */
 package org.opensearch.chaos.scope;
 
 import java.io.IOException;
@@ -54,7 +61,7 @@ public class DirectionScope extends ChaosScope {
     }
 
     @Override
-    public boolean matches(String action, DiscoveryNode node) {
+    public boolean matches(String action, DiscoveryNode node, String blobs) {
         if (direction == null) return true;
         switch (direction) {
             case "outbound":

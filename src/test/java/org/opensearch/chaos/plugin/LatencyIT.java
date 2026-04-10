@@ -19,7 +19,7 @@ import org.opensearch.chaos.experiments.LatencyInjection;
 import org.opensearch.chaos.scope.ActionScope;
 import org.opensearch.chaos.scope.NodeScope;
 import org.opensearch.chaos.transport.PutChaosRuleRequest;
-import org.opensearch.client.Client;
+import org.opensearch.transport.client.Client;
 
 /**
  * Integration tests for latency injection functionality in the Chaos Engine. Tests basic latency
@@ -54,7 +54,8 @@ public class LatencyIT extends ChaosIntegTestCase {
                         ruleStartTime,
                         ruleStartTime + SHORT_RULE_DURATION_MS,
                         experiment,
-                        List.of(scope)));
+                        List.of(scope),
+                        "transport"));
 
         long start = System.currentTimeMillis();
         client.prepareIndex("test-index").setSource("field", "value").get();
@@ -97,7 +98,8 @@ public class LatencyIT extends ChaosIntegTestCase {
                         ruleStartTime,
                         ruleStartTime + LONG_RULE_DURATION_MS,
                         experiment,
-                        List.of(scope)));
+                        List.of(scope),
+                        "transport"));
 
         Set<Long> latencies = new HashSet<>();
 
@@ -145,7 +147,8 @@ public class LatencyIT extends ChaosIntegTestCase {
                         ruleStartTime,
                         ruleStartTime + SHORT_RULE_DURATION_MS,
                         experiment,
-                        List.of(scope)));
+                        List.of(scope),
+                        "transport"));
 
         int delayed = 0;
 
@@ -190,7 +193,8 @@ public class LatencyIT extends ChaosIntegTestCase {
                         ruleStartTime,
                         ruleStartTime + SHORT_RULE_DURATION_MS,
                         experiment,
-                        List.of(scope)));
+                        List.of(scope),
+                        "transport"));
 
         int delayed = 0;
 
@@ -237,7 +241,8 @@ public class LatencyIT extends ChaosIntegTestCase {
                         ruleStartTime,
                         ruleStartTime + SHORT_RULE_DURATION_MS,
                         experiment,
-                        List.of(scope)));
+                        List.of(scope),
+                        "transport"));
 
         int delayed = 0;
 
@@ -283,7 +288,8 @@ public class LatencyIT extends ChaosIntegTestCase {
                         ruleStartTime,
                         ruleStartTime + SHORT_RULE_DURATION_MS,
                         experiment,
-                        List.of(nodeScope, actionScope)));
+                        List.of(nodeScope, actionScope),
+                        "transport"));
 
         long start = System.currentTimeMillis();
 

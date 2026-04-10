@@ -1,3 +1,10 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * The OpenSearch Contributors require contributions made to
+ * this file be licensed under the Apache-2.0 license or a
+ * compatible open source license.
+ */
 package org.opensearch.chaos.service;
 
 import java.util.ArrayList;
@@ -11,7 +18,6 @@ import org.apache.logging.log4j.Logger;
 import org.opensearch.chaos.state.TraceMetadata;
 import org.opensearch.chaos.state.TraceRequest;
 import org.opensearch.chaos.trace.TraceSpan;
-import org.opensearch.client.Client;
 import org.opensearch.cluster.ClusterChangedEvent;
 import org.opensearch.cluster.ClusterState;
 import org.opensearch.cluster.ClusterStateListener;
@@ -22,6 +28,7 @@ import org.opensearch.common.inject.Inject;
 import org.opensearch.common.unit.TimeValue;
 import org.opensearch.threadpool.Scheduler;
 import org.opensearch.threadpool.ThreadPool;
+import org.opensearch.transport.client.Client;
 
 public class TraceService implements ClusterStateListener {
 

@@ -1,3 +1,10 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * The OpenSearch Contributors require contributions made to
+ * this file be licensed under the Apache-2.0 license or a
+ * compatible open source license.
+ */
 package org.opensearch.chaos.net;
 
 import java.util.Objects;
@@ -40,11 +47,18 @@ public class ChaosTransportInterceptor implements TransportInterceptor {
                             () -> sender.sendRequest(connection, action, request, options, handler);
 
                     for (var rule : chaosService.getActiveRules()) {
+                        String target = rule.getTarget();
+                        if ("blob".equals(target)) continue;
                         var scopes = rule.getActiveScopes();
                         if (scopes != null
                                 && !scopes.isEmpty()
                                 && scopes.stream()
-                                        .allMatch(s -> s.matches(action, connection.getNode()))) {
+                                .allMatch(
+                                        s ->
+                                                s.matches(
+                                                        action,
+                                                        connection.getNode(),
+                                                        null))) {
                             proceed =
                                     rule.getExperiment()
                                             .apply(

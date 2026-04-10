@@ -19,8 +19,8 @@ import org.opensearch.chaos.state.ChaosMetadata;
 import org.opensearch.chaos.state.ChaosRule;
 import org.opensearch.chaos.transport.PutChaosRuleRequest;
 import org.opensearch.chaos.transport.PutChaosRuleResponse;
-import org.opensearch.client.Client;
 import org.opensearch.cluster.ClusterState;
+import org.opensearch.transport.client.Client;
 
 /**
  * Tests creating a chaos rule and verifying cluster state. Verifies that rules are properly stored
@@ -52,7 +52,8 @@ public class PutRuleIT extends ChaosIntegTestCase {
                                 ruleStartTime,
                                 ruleEndTime,
                                 experiment,
-                                List.of(scope)));
+                                List.of(scope),
+                                "transport"));
 
         ClusterState state =
                 client.admin().cluster().prepareState().clear().setMetadata(true).get().getState();

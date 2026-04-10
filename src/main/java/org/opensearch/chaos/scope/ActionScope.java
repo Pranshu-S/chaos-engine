@@ -1,3 +1,10 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * The OpenSearch Contributors require contributions made to
+ * this file be licensed under the Apache-2.0 license or a
+ * compatible open source license.
+ */
 package org.opensearch.chaos.scope;
 
 import java.io.IOException;
@@ -60,7 +67,7 @@ public class ActionScope extends ChaosScope {
     }
 
     @Override
-    public boolean matches(String action, DiscoveryNode node) {
+    public boolean matches(String action, DiscoveryNode node, String blobs) {
         if (allowGlobs == null || allowGlobs.isEmpty()) {
             return true;
         }

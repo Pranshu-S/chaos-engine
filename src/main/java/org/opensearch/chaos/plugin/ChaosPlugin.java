@@ -11,7 +11,10 @@ import java.util.Collection;
 import java.util.List;
 import java.util.function.Supplier;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.opensearch.action.ActionRequest;
+import org.opensearch.chaos.blob.ChaosBlobInterceptor;
 import org.opensearch.chaos.net.ChaosTransportInterceptor;
 import org.opensearch.chaos.net.TraceTransportInterceptor;
 import org.opensearch.chaos.rest.*;
@@ -24,11 +27,11 @@ import org.opensearch.chaos.transport.DeleteChaosRuleAction;
 import org.opensearch.chaos.transport.PutChaosRuleAction;
 import org.opensearch.chaos.transport.TransportDeleteChaosRuleAction;
 import org.opensearch.chaos.transport.TransportPutChaosRuleAction;
-import org.opensearch.client.Client;
 import org.opensearch.cluster.metadata.IndexNameExpressionResolver;
 import org.opensearch.cluster.metadata.Metadata;
 import org.opensearch.cluster.node.DiscoveryNodes;
 import org.opensearch.cluster.service.ClusterService;
+import org.opensearch.common.blobstore.BlobContainerInterceptor;
 import org.opensearch.common.settings.ClusterSettings;
 import org.opensearch.common.settings.IndexScopedSettings;
 import org.opensearch.common.settings.Setting;
@@ -41,6 +44,7 @@ import org.opensearch.core.xcontent.NamedXContentRegistry;
 import org.opensearch.env.Environment;
 import org.opensearch.env.NodeEnvironment;
 import org.opensearch.plugins.ActionPlugin;
+import org.opensearch.plugins.BlobContainerInterceptorPlugin;
 import org.opensearch.plugins.NetworkPlugin;
 import org.opensearch.plugins.Plugin;
 import org.opensearch.repositories.RepositoriesService;
@@ -49,6 +53,7 @@ import org.opensearch.rest.RestHandler;
 import org.opensearch.script.ScriptService;
 import org.opensearch.threadpool.ThreadPool;
 import org.opensearch.transport.TransportInterceptor;
+import org.opensearch.transport.client.Client;
 import org.opensearch.watcher.ResourceWatcherService;
 
 /**
@@ -68,11 +73,13 @@ import org.opensearch.watcher.ResourceWatcherService;
  * Together, these interfaces allow the plugin to expose user-facing APIs for managing chaos
  * ChaosExperiment, while also injecting behavior directly into the node’s networking layer.
  */
-public class ChaosPlugin extends Plugin implements ActionPlugin, NetworkPlugin {
+public class ChaosPlugin extends Plugin
+        implements ActionPlugin, NetworkPlugin, BlobContainerInterceptorPlugin {
 
     private ChaosService chaosService;
     private TraceService traceService;
     private ThreadPool threadPool;
+    private static final Logger logger = LogManager.getLogger(ChaosPlugin.class);
 
     @Override
     public Collection<Object> createComponents(
@@ -151,5 +158,13 @@ public class ChaosPlugin extends Plugin implements ActionPlugin, NetworkPlugin {
                 new RestListTracesAction(traceService),
                 new RestGetTraceAction(traceService),
                 new RestStopTraceAction(traceService));
+    }
+
+    @Override
+    public List<BlobContainerInterceptor> getBlobContainerInterceptors() {
+        logger.info("ChaosPlugin: getBlobContainerInterceptors() called");
+        ChaosBlobInterceptor interceptor = new ChaosBlobInterceptor(chaosService, threadPool);
+        logger.info("ChaosPlugin: Returning ChaosBlobInterceptor instance");
+        return List.of(interceptor);
     }
 }

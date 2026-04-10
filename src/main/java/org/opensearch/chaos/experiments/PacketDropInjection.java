@@ -1,3 +1,10 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * The OpenSearch Contributors require contributions made to
+ * this file be licensed under the Apache-2.0 license or a
+ * compatible open source license.
+ */
 package org.opensearch.chaos.experiments;
 
 import java.io.IOException;
@@ -92,5 +99,15 @@ public class PacketDropInjection extends ChaosExperiment {
         builder.field("drop_requests", dropRequests);
         builder.field("drop_responses", dropResponses);
         return builder;
+    }
+
+    @Override
+    public void applyToBlob(String blobName) throws Exception {
+        double dropProbability = Math.random();
+        if (dropRate < dropProbability) {
+            return;
+        }
+        log.info("Dropping packets for blob: {}", blobName);
+        // Simulate packet drop by not performing any action
     }
 }

@@ -1,3 +1,10 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * The OpenSearch Contributors require contributions made to
+ * this file be licensed under the Apache-2.0 license or a
+ * compatible open source license.
+ */
 package org.opensearch.chaos.experiments;
 
 import static org.opensearch.common.unit.TimeValue.timeValueMillis;
@@ -130,5 +137,44 @@ public class CPUBurnInjection extends ChaosExperiment {
         builder.field("thread_count", threadCount);
         builder.field("duration_ms", durationMs);
         return builder;
+    }
+
+    @Override
+    public void applyToBlob(String blobName) throws Exception {
+        log.info(
+                "Starting CPU burn: {}% utilization, {} threads, {}ms duration on blob: {}",
+                cpuUtilization * 100, threadCount, durationMs, blobName);
+
+        AtomicBoolean stopBurn = new AtomicBoolean(false);
+
+        for (int i = 0; i < threadCount; i++) {
+            Thread thread =
+                    new Thread(
+                            () -> {
+                                long workTime = (long) (100 * cpuUtilization);
+                                long sleepTime = 100 - workTime;
+
+                                while (!stopBurn.get()) {
+                                    long start = System.currentTimeMillis();
+                                    while (System.currentTimeMillis() - start < workTime) {
+                                        // Busy wait to consume CPU
+                                    }
+                                    if (sleepTime > 0) {
+                                        try {
+                                            Thread.sleep(sleepTime);
+                                        } catch (InterruptedException e) {
+                                            Thread.currentThread().interrupt();
+                                            break;
+                                        }
+                                    }
+                                }
+                            });
+            thread.start();
+        }
+
+        Thread.sleep(durationMs);
+
+        stopBurn.set(true);
+        log.info("Completed CPU burn on blob: {}", blobName);
     }
 }
