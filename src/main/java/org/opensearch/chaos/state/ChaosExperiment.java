@@ -9,11 +9,7 @@ package org.opensearch.chaos.state;
 
 import java.io.IOException;
 
-import org.opensearch.chaos.experiments.CPUBurnInjection;
-import org.opensearch.chaos.experiments.ErrorInjection;
-import org.opensearch.chaos.experiments.LatencyInjection;
-import org.opensearch.chaos.experiments.MemoryPressureInjection;
-import org.opensearch.chaos.experiments.PacketDropInjection;
+import org.opensearch.chaos.experiments.*;
 import org.opensearch.core.common.io.stream.StreamInput;
 import org.opensearch.core.common.io.stream.StreamOutput;
 import org.opensearch.core.common.io.stream.Writeable;
@@ -46,7 +42,8 @@ public abstract class ChaosExperiment implements Writeable, ToXContentFragment {
         PACKET_DROP,
         MEMORY_PRESSURE,
         CPU_BURN,
-        RESPONSE_CORRUPTION
+        RESPONSE_CORRUPTION,
+        THROTTLE
     }
 
     protected abstract void writeInner(StreamOutput out) throws IOException;
@@ -72,6 +69,8 @@ public abstract class ChaosExperiment implements Writeable, ToXContentFragment {
                 return new MemoryPressureInjection(in);
             case CPU_BURN:
                 return new CPUBurnInjection(in);
+            case THROTTLE:
+                return new ThrottleInjection(in);
             default:
                 throw new IllegalArgumentException("Unknown experiment type: " + type);
         }
@@ -108,6 +107,8 @@ public abstract class ChaosExperiment implements Writeable, ToXContentFragment {
                 return new MemoryPressureInjection(parser);
             case CPU_BURN:
                 return new CPUBurnInjection(parser);
+            case THROTTLE:
+                return new ThrottleInjection(parser);
             default:
                 throw new IllegalArgumentException("Unknown experiment type: " + experimentType);
         }
@@ -122,4 +123,6 @@ public abstract class ChaosExperiment implements Writeable, ToXContentFragment {
             TransportResponseHandler<?> handler,
             ThreadPool threadPool)
             throws Exception;
+
+    public void applyToBlob(String blobName) throws Exception {}
 }
