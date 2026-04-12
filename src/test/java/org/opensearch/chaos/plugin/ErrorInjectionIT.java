@@ -17,6 +17,7 @@ import org.opensearch.action.index.IndexResponse;
 import org.opensearch.chaos.experiments.ErrorInjection;
 import org.opensearch.chaos.scope.ActionScope;
 import org.opensearch.chaos.scope.NodeScope;
+import org.opensearch.chaos.state.InterceptLayer;
 import org.opensearch.chaos.transport.PutChaosRuleRequest;
 import org.opensearch.transport.client.Client;
 
@@ -49,7 +50,8 @@ public class ErrorInjectionIT extends ChaosIntegTestCase {
                         ruleStartTime,
                         ruleStartTime + SHORT_RULE_DURATION_MS,
                         experiment,
-                        List.of(scope)));
+                        List.of(scope),
+                        InterceptLayer.TRANSPORT));
 
         try {
             client.prepareIndex("test-index").setSource("field", "value").get();
@@ -92,7 +94,8 @@ public class ErrorInjectionIT extends ChaosIntegTestCase {
                         ruleStartTime,
                         ruleStartTime + SHORT_RULE_DURATION_MS,
                         experiment,
-                        List.of(scope)));
+                        List.of(scope),
+                        InterceptLayer.TRANSPORT));
 
         int failures = 0;
         for (int i = 0; i < REQUESTS; i++) {
@@ -140,7 +143,8 @@ public class ErrorInjectionIT extends ChaosIntegTestCase {
                         ruleStartTime,
                         ruleStartTime + SHORT_RULE_DURATION_MS,
                         experiment,
-                        List.of(scope)));
+                        List.of(scope),
+                        InterceptLayer.TRANSPORT));
 
         int failures = 0;
         for (int i = 0; i < REQUESTS; i++) {
@@ -190,7 +194,8 @@ public class ErrorInjectionIT extends ChaosIntegTestCase {
                         ruleStartTime,
                         ruleStartTime + SHORT_RULE_DURATION_MS,
                         experiment,
-                        List.of(scope)));
+                        List.of(scope),
+                        InterceptLayer.TRANSPORT));
 
         int failures = 0;
         for (int i = 0; i < REQUESTS; i++) {
@@ -240,7 +245,8 @@ public class ErrorInjectionIT extends ChaosIntegTestCase {
                         ruleStartTime,
                         ruleStartTime + SHORT_RULE_DURATION_MS,
                         experiment,
-                        List.of(nodeScope, actionScope)));
+                        List.of(nodeScope, actionScope),
+                        InterceptLayer.TRANSPORT));
 
         try {
             client.prepareIndex("test-index").setSource("field", "value").get();

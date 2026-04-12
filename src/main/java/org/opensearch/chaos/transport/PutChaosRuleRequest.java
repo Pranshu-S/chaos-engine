@@ -10,12 +10,14 @@ package org.opensearch.chaos.transport;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
 import org.opensearch.action.ActionRequestValidationException;
 import org.opensearch.action.support.clustermanager.ClusterManagerNodeRequest;
 import org.opensearch.chaos.state.ChaosExperiment;
 import org.opensearch.chaos.state.ChaosScope;
+import org.opensearch.chaos.state.InterceptLayer;
 import org.opensearch.core.common.io.stream.StreamInput;
 import org.opensearch.core.common.io.stream.StreamOutput;
 import org.opensearch.core.xcontent.ToXContentObject;
@@ -32,6 +34,7 @@ public class PutChaosRuleRequest extends ClusterManagerNodeRequest<PutChaosRuleR
     private final long endTimestamp;
     private final ChaosExperiment experiment;
     private final List<ChaosScope> scopes;
+    private final InterceptLayer target;
 
     public long getCreatedTimestamp() {
         return createdTimestamp;
@@ -53,17 +56,23 @@ public class PutChaosRuleRequest extends ClusterManagerNodeRequest<PutChaosRuleR
         return scopes;
     }
 
+    public InterceptLayer getTarget() {
+        return target;
+    }
+
     public PutChaosRuleRequest(
             long createdTimestamp,
             long startTimestamp,
             long endTimestamp,
             ChaosExperiment experiment,
-            List<ChaosScope> scopes) {
+            List<ChaosScope> scopes,
+            InterceptLayer target) {
         this.createdTimestamp = createdTimestamp;
         this.startTimestamp = startTimestamp;
         this.endTimestamp = endTimestamp;
         this.experiment = Objects.requireNonNull(experiment, "[experiment] must not be null");
         this.scopes = List.copyOf(scopes);
+        this.target = target;
     }
 
     public PutChaosRuleRequest(StreamInput in) throws IOException {
@@ -79,6 +88,7 @@ public class PutChaosRuleRequest extends ClusterManagerNodeRequest<PutChaosRuleR
             tmp.add(ChaosScope.readFrom(in));
         }
         this.scopes = List.copyOf(tmp);
+        this.target = in.readEnum(InterceptLayer.class);
     }
 
     @Override
@@ -92,6 +102,7 @@ public class PutChaosRuleRequest extends ClusterManagerNodeRequest<PutChaosRuleR
         for (ChaosScope s : scopes) {
             s.writeTo(out);
         }
+        out.writeEnum(target);
     }
 
     @Override
@@ -107,6 +118,8 @@ public class PutChaosRuleRequest extends ClusterManagerNodeRequest<PutChaosRuleR
 
         ChaosExperiment experiment = null;
         List<ChaosScope> scopes = new ArrayList<>();
+
+        InterceptLayer target = null;
 
         XContentParserUtils.ensureExpectedToken(
                 XContentParser.Token.START_OBJECT, parser.currentToken(), parser);
@@ -130,8 +143,15 @@ public class PutChaosRuleRequest extends ClusterManagerNodeRequest<PutChaosRuleR
                         scopes.add(ChaosScope.parse(parser));
                     }
                 }
+                case "target" -> {
+                    target = InterceptLayer.valueOf(parser.text().toUpperCase(Locale.ROOT));
+                }
                 default -> parser.skipChildren();
             }
+        }
+
+        if (target == null) {
+            throw new IllegalArgumentException("[target] must be provided");
         }
 
         if (experiment == null) {
@@ -149,7 +169,7 @@ public class PutChaosRuleRequest extends ClusterManagerNodeRequest<PutChaosRuleR
                         "Either [duration_ms] or [end_timestamp] must be provided");
             }
         }
-        return new PutChaosRuleRequest(createdTs, startTs, endTs, experiment, scopes);
+        return new PutChaosRuleRequest(createdTs, startTs, endTs, experiment, scopes, target);
     }
 
     @Override
@@ -165,6 +185,7 @@ public class PutChaosRuleRequest extends ClusterManagerNodeRequest<PutChaosRuleR
             scope.toXContent(builder, params);
         }
         builder.endArray();
+        builder.field("target", target);
         builder.endObject();
         return builder;
     }

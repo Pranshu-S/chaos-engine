@@ -16,6 +16,7 @@ import org.opensearch.action.bulk.BulkAction;
 import org.opensearch.chaos.experiments.LatencyInjection;
 import org.opensearch.chaos.scope.ActionScope;
 import org.opensearch.chaos.state.ChaosMetadata;
+import org.opensearch.chaos.state.InterceptLayer;
 import org.opensearch.chaos.transport.PutChaosRuleRequest;
 import org.opensearch.transport.client.Client;
 
@@ -50,7 +51,8 @@ public class SchedulingRuleIT extends ChaosIntegTestCase {
                         ruleStartTime,
                         ruleEndTime,
                         latency,
-                        List.of(actionScope)));
+                        List.of(actionScope),
+                        InterceptLayer.TRANSPORT));
 
         long start = System.currentTimeMillis();
         client.prepareIndex("test-index").setSource("field", "value").get();

@@ -32,6 +32,8 @@ public class ChaosRule implements Writeable, ToXContentFragment {
     private final ChaosExperiment experiment;
     private final List<ChaosScope> scopes;
 
+    private final InterceptLayer target;
+
     public String getId() {
         return id;
     }
@@ -60,19 +62,29 @@ public class ChaosRule implements Writeable, ToXContentFragment {
         return experiment;
     }
 
+    public List<ChaosScope> getScopes() {
+        return scopes;
+    }
+
+    public InterceptLayer getTarget() {
+        return target;
+    }
+
     public ChaosRule(
             String id,
             long createdTimestamp,
             long startTimestamp,
             long endTimestamp,
             ChaosExperiment experiment,
-            List<ChaosScope> scopes) {
+            List<ChaosScope> scopes,
+            InterceptLayer target) {
         this.id = id;
         this.createdTimestamp = createdTimestamp;
         this.startTimestamp = startTimestamp;
         this.endTimestamp = endTimestamp;
         this.experiment = experiment;
         this.scopes = scopes;
+        this.target = target;
     }
 
     public ChaosRule(StreamInput in) throws IOException {
@@ -87,6 +99,7 @@ public class ChaosRule implements Writeable, ToXContentFragment {
         for (int i = 0; i < numScopes; i++) {
             scopes.add(ChaosScope.readFrom(in));
         }
+        this.target = in.readEnum(InterceptLayer.class);
     }
 
     @Override
@@ -100,6 +113,7 @@ public class ChaosRule implements Writeable, ToXContentFragment {
         for (ChaosScope scope : scopes) {
             scope.writeTo(out);
         }
+        out.writeEnum(target);
     }
 
     @Override
@@ -118,6 +132,7 @@ public class ChaosRule implements Writeable, ToXContentFragment {
             scope.toXContent(b, p);
         }
         b.endArray();
+        b.field("target", target);
         b.endObject();
         return b;
     }
@@ -131,6 +146,7 @@ public class ChaosRule implements Writeable, ToXContentFragment {
                 request.getStartTimestamp(),
                 request.getEndTimestamp(),
                 request.getExperiment(),
-                request.getScopes());
+                request.getScopes(),
+                request.getTarget());
     }
 }

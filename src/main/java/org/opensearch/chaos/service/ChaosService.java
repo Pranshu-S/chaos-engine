@@ -15,6 +15,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.opensearch.chaos.state.ChaosMetadata;
 import org.opensearch.chaos.state.ChaosRule;
+import org.opensearch.chaos.state.InterceptLayer;
 import org.opensearch.chaos.transport.DeleteChaosRuleAction;
 import org.opensearch.chaos.transport.DeleteChaosRuleRequest;
 import org.opensearch.cluster.ClusterChangedEvent;
@@ -41,6 +42,12 @@ public class ChaosService implements ClusterStateListener {
             return List.of();
         }
         return activeRules.get();
+    }
+
+    public List<ChaosRule> getActiveRulesForLayer(InterceptLayer layer) {
+        return getActiveRules().stream()
+                .filter(rule -> rule.getTarget() == layer || rule.getTarget() == InterceptLayer.ALL)
+                .toList();
     }
 
     public void forceStopAll() {
