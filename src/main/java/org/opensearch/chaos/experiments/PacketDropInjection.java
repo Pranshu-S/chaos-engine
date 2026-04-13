@@ -100,4 +100,21 @@ public class PacketDropInjection extends ChaosExperiment {
         builder.field("drop_responses", dropResponses);
         return builder;
     }
+
+    /**
+     * Simulates a packet drop for a blob store operation. When the drop rate check passes,
+     * the method returns without error — the blob operation proceeds but the "drop" is logged.
+     * This mirrors the transport-layer behavior where a dropped packet simply means no action.
+     *
+     * @param blobName the name of the blob being operated on.
+     * @param threadPool the OpenSearch thread pool (unused for packet drop).
+     */
+    // amazonq-ignore-next-line
+    @Override
+    public void applyToBlob(String blobName, ThreadPool threadPool) throws Exception {
+        if (Math.random() > dropRate) {
+            return;
+        }
+        log.info("Dropping packet for blob: {}", blobName);
+    }
 }

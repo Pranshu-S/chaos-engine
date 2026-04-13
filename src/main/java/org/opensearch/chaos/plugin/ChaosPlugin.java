@@ -8,14 +8,24 @@
 package org.opensearch.chaos.plugin;
 
 import java.util.Collection;
-import java.util.Collections;
 import java.util.List;
 import java.util.function.Supplier;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.opensearch.action.ActionRequest;
+import org.opensearch.chaos.blob.ChaosBlobInterceptor;
 import org.opensearch.chaos.net.ChaosTransportInterceptor;
 import org.opensearch.chaos.net.TraceTransportInterceptor;
-import org.opensearch.chaos.rest.*;
+import org.opensearch.chaos.rest.RestDeleteChaosRuleAction;
+import org.opensearch.chaos.rest.RestEnableChaosAction;
+import org.opensearch.chaos.rest.RestForceStopChaosAction;
+import org.opensearch.chaos.rest.RestGetTraceAction;
+import org.opensearch.chaos.rest.RestListChaosRulesAction;
+import org.opensearch.chaos.rest.RestListTracesAction;
+import org.opensearch.chaos.rest.RestPutChaosRuleAction;
+import org.opensearch.chaos.rest.RestStartTraceAction;
+import org.opensearch.chaos.rest.RestStopTraceAction;
 import org.opensearch.chaos.service.ChaosService;
 import org.opensearch.chaos.service.TraceService;
 import org.opensearch.chaos.settings.ChaosSettings;
@@ -77,6 +87,7 @@ public class ChaosPlugin extends Plugin
     private ChaosService chaosService;
     private TraceService traceService;
     private ThreadPool threadPool;
+    private static final Logger logger = LogManager.getLogger(ChaosPlugin.class);
 
     @Override
     public Collection<Object> createComponents(
@@ -157,7 +168,10 @@ public class ChaosPlugin extends Plugin
                 new RestStopTraceAction(traceService));
     }
 
+    /** Returns a {@link ChaosBlobInterceptor} to inject faults into blob store operations. */
+    @Override
     public List<BlobContainerInterceptor> getBlobContainerInterceptors() {
-        return Collections.emptyList();
+        logger.debug("ChaosPlugin: getBlobContainerInterceptors() called");
+        return List.of(new ChaosBlobInterceptor(chaosService, threadPool));
     }
 }

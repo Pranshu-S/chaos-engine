@@ -110,4 +110,35 @@ public class MemoryPressureInjection extends ChaosExperiment {
         builder.field("hold_duration_ms", holdDurationMs);
         return builder;
     }
+
+    /**
+     * Consumes heap memory for the configured duration to simulate GC pressure during a blob
+     * store operation. Memory is guaranteed to be released via a {@code finally} block even if
+     * the holding thread is interrupted.
+     *
+     * @param blobName the name of the blob being operated on.
+     * @param threadPool the OpenSearch thread pool (unused; memory hold requires blocking).
+     * @throws IllegalArgumentException if {@code memoryToConsumeMB} exceeds 2047.
+     * @throws InterruptedException if the holding thread is interrupted.
+     */
+    @Override
+    public void applyToBlob(String blobName, ThreadPool threadPool) throws Exception {
+        log.info("Consuming {}MB memory for {}ms", memoryToConsumeMB, holdDurationMs);
+        if (memoryToConsumeMB > 2047) {
+            throw new IllegalArgumentException(
+                    "memoryToConsumeMB must be <= 2047 (requested: " + memoryToConsumeMB + ")");
+        }
+        byte[] memory = new byte[(int) (memoryToConsumeMB * 1024 * 1024)];
+        synchronized (memoryHolders) {
+            memoryHolders.add(memory);
+        }
+        try {
+            Thread.sleep(holdDurationMs);
+        } finally {
+            synchronized (memoryHolders) {
+                memoryHolders.remove(memory);
+            }
+        }
+        log.info("Released {}MB memory for blob: {}", memoryToConsumeMB, blobName);
+    }
 }
