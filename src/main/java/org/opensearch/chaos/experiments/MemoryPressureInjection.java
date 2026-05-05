@@ -112,9 +112,9 @@ public class MemoryPressureInjection extends ChaosExperiment {
     }
 
     /**
-     * Consumes heap memory for the configured duration to simulate GC pressure during a blob
-     * store operation. Memory is guaranteed to be released via a {@code finally} block even if
-     * the holding thread is interrupted.
+     * Consumes heap memory for the configured duration to simulate GC pressure during a blob store
+     * operation. Memory is guaranteed to be released via a {@code finally} block even if the
+     * holding thread is interrupted.
      *
      * @param blobName the name of the blob being operated on.
      * @param threadPool the OpenSearch thread pool (unused; memory hold requires blocking).

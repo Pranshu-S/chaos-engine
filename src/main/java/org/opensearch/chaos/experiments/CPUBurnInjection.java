@@ -141,9 +141,9 @@ public class CPUBurnInjection extends ChaosExperiment {
     }
 
     /**
-     * Burns CPU cycles for the configured duration during a blob store operation. Uses the
-     * managed {@link ThreadPool} to schedule worker threads and a {@link CountDownLatch} to
-     * ensure all workers have stopped before returning.
+     * Burns CPU cycles for the configured duration during a blob store operation. Uses the managed
+     * {@link ThreadPool} to schedule worker threads and a {@link CountDownLatch} to ensure all
+     * workers have stopped before returning.
      *
      * @param blobName the name of the blob being operated on.
      * @param threadPool the OpenSearch thread pool used to schedule CPU burn workers.

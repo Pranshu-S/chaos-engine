@@ -104,9 +104,9 @@ public class ErrorInjection extends ChaosExperiment {
     }
 
     /**
-     * Injects an error into a blob store operation by throwing an {@link IOException}.
-     * Respects the configured error rate — if the random sample exceeds the rate, the
-     * operation proceeds normally.
+     * Injects an error into a blob store operation by throwing an {@link IOException}. Respects the
+     * configured error rate — if the random sample exceeds the rate, the operation proceeds
+     * normally.
      *
      * @param blobName the name of the blob being operated on.
      * @param threadPool the OpenSearch thread pool (unused for error injection).

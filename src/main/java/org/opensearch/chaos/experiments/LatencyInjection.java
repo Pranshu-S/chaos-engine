@@ -148,9 +148,9 @@ public class LatencyInjection extends ChaosExperiment {
     }
 
     /**
-     * Injects artificial latency into a blob store operation by scheduling a delayed countdown
-     * on the managed thread pool and awaiting its completion via a {@link CountDownLatch}.
-     * Respects the configured sample rate and applies jitter if configured.
+     * Injects artificial latency into a blob store operation by scheduling a delayed countdown on
+     * the managed thread pool and awaiting its completion via a {@link CountDownLatch}. Respects
+     * the configured sample rate and applies jitter if configured.
      *
      * @param blobName the name of the blob being operated on.
      * @param threadPool the OpenSearch thread pool used to schedule the delay.
