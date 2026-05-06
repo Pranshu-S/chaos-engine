@@ -122,4 +122,19 @@ public abstract class ChaosExperiment implements Writeable, ToXContentFragment {
             TransportResponseHandler<?> handler,
             ThreadPool threadPool)
             throws Exception;
+
+    /**
+     * Applies this chaos experiment to a blob store operation.
+     *
+     * <p>Subclasses override this method to inject faults (latency, errors, resource pressure,
+     * etc.) into blob read, write, or delete paths. The default implementation throws {@link
+     * UnsupportedOperationException} for experiment types that do not support blob targeting.
+     *
+     * @param blobName the name of the blob being operated on.
+     * @param threadPool the OpenSearch thread pool for scheduling asynchronous work.
+     * @throws Exception if the experiment injects a failure or an unexpected error occurs.
+     */
+    public void applyToBlob(String blobName, ThreadPool threadPool) throws Exception {
+        throw new UnsupportedOperationException("Not targeted to BLOB: " + getExperimentType());
+    }
 }

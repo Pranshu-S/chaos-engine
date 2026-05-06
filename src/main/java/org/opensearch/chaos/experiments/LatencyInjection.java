@@ -10,6 +10,7 @@ package org.opensearch.chaos.experiments;
 import static org.opensearch.common.unit.TimeValue.timeValueMillis;
 
 import java.io.IOException;
+import java.util.concurrent.CountDownLatch;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -144,5 +145,36 @@ public class LatencyInjection extends ChaosExperiment {
         if (sample != null) builder.field("sample", sample);
         if (threadPoolName != null) builder.field("thread_pool", threadPoolName);
         return builder;
+    }
+
+    /**
+     * Injects artificial latency into a blob store operation by scheduling a delayed countdown on
+     * the managed thread pool and awaiting its completion via a {@link CountDownLatch}. Respects
+     * the configured sample rate and applies jitter if configured.
+     *
+     * @param blobName the name of the blob being operated on.
+     * @param threadPool the OpenSearch thread pool used to schedule the delay.
+     * @throws InterruptedException if the waiting thread is interrupted.
+     */
+    @Override
+    public void applyToBlob(String blobName, ThreadPool threadPool) throws Exception {
+        double randomSample = Math.random();
+        if (sample != null && randomSample > sample) {
+            log.debug(
+                    "Skipping latency injection - sample {} > threshold {}", randomSample, sample);
+            return;
+        }
+        long jitter = (jitterMs != null && jitterMs > 0) ? (long) (Math.random() * jitterMs) : 0;
+        long totalDelay = delayMs + jitter;
+        log.info("Applying latency injection to blob: {} with delay {}ms", blobName, totalDelay);
+
+        CountDownLatch latch = new CountDownLatch(1);
+        threadPool.schedule(
+                latch::countDown,
+                timeValueMillis(totalDelay),
+                threadPoolName != null ? threadPoolName : ThreadPool.Names.GENERIC);
+        latch.await();
+
+        log.info("Completed latency injection to blob: {}", blobName);
     }
 }

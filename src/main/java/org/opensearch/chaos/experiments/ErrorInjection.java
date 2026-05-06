@@ -102,4 +102,22 @@ public class ErrorInjection extends ChaosExperiment {
         if (errorRate != null) builder.field("error_rate", errorRate);
         return builder;
     }
+
+    /**
+     * Injects an error into a blob store operation by throwing an {@link IOException}. Respects the
+     * configured error rate — if the random sample exceeds the rate, the operation proceeds
+     * normally.
+     *
+     * @param blobName the name of the blob being operated on.
+     * @param threadPool the OpenSearch thread pool (unused for error injection).
+     * @throws IOException always when the error rate check passes.
+     */
+    @Override
+    public void applyToBlob(String blobName, ThreadPool threadPool) throws Exception {
+        if (errorRate != null && Math.random() > errorRate) {
+            return;
+        }
+        log.info("Applying error injection to blob: {}", blobName);
+        throw new IOException("Chaos Error " + errorCode + ": " + errorMessage);
+    }
 }

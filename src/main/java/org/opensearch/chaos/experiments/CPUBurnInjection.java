@@ -10,6 +10,7 @@ package org.opensearch.chaos.experiments;
 import static org.opensearch.common.unit.TimeValue.timeValueMillis;
 
 import java.io.IOException;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.apache.logging.log4j.LogManager;
@@ -137,5 +138,61 @@ public class CPUBurnInjection extends ChaosExperiment {
         builder.field("thread_count", threadCount);
         builder.field("duration_ms", durationMs);
         return builder;
+    }
+
+    /**
+     * Burns CPU cycles for the configured duration during a blob store operation. Uses the managed
+     * {@link ThreadPool} to schedule worker threads and a {@link CountDownLatch} to ensure all
+     * workers have stopped before returning.
+     *
+     * @param blobName the name of the blob being operated on.
+     * @param threadPool the OpenSearch thread pool used to schedule CPU burn workers.
+     * @throws InterruptedException if the calling thread is interrupted during the burn.
+     */
+    @Override
+    public void applyToBlob(String blobName, ThreadPool threadPool) throws Exception {
+        log.info(
+                "Starting CPU burn: {}% utilization, {} threads, {}ms duration on blob: {}",
+                cpuUtilization * 100, threadCount, durationMs, blobName);
+
+        AtomicBoolean stopBurn = new AtomicBoolean(false);
+        CountDownLatch latch = new CountDownLatch(threadCount);
+
+        for (int i = 0; i < threadCount; i++) {
+            threadPool
+                    .executor(ThreadPool.Names.GENERIC)
+                    .execute(
+                            () -> {
+                                try {
+                                    long workTime = (long) (100 * cpuUtilization);
+                                    long sleepTime = 100 - workTime;
+
+                                    while (!stopBurn.get()) {
+                                        long start = System.currentTimeMillis();
+                                        while (System.currentTimeMillis() - start < workTime) {
+                                            // Busy wait to consume CPU
+                                        }
+                                        if (sleepTime > 0) {
+                                            try {
+                                                Thread.sleep(sleepTime);
+                                            } catch (InterruptedException e) {
+                                                Thread.currentThread().interrupt();
+                                                break;
+                                            }
+                                        }
+                                    }
+                                } finally {
+                                    latch.countDown();
+                                }
+                            });
+        }
+
+        try {
+            Thread.sleep(durationMs);
+        } finally {
+            stopBurn.set(true);
+            latch.await(5, java.util.concurrent.TimeUnit.SECONDS);
+        }
+        log.info("Completed CPU burn on blob: {}", blobName);
     }
 }

@@ -100,4 +100,22 @@ public class PacketDropInjection extends ChaosExperiment {
         builder.field("drop_responses", dropResponses);
         return builder;
     }
+
+    /**
+     * Simulates a packet drop for a blob store operation. When the drop rate check passes, throws
+     * an {@link IOException} to simulate an I/O failure — the blob-layer equivalent of a dropped
+     * packet at the transport layer.
+     *
+     * @param blobName the name of the blob being operated on.
+     * @param threadPool the OpenSearch thread pool (unused for packet drop).
+     * @throws IOException when the drop rate check triggers, simulating a network failure.
+     */
+    @Override
+    public void applyToBlob(String blobName, ThreadPool threadPool) throws Exception {
+        if (Math.random() > dropRate) {
+            return;
+        }
+        log.info("Dropping packet for blob: {}", blobName);
+        throw new IOException("Chaos packet drop for blob: " + blobName);
+    }
 }
