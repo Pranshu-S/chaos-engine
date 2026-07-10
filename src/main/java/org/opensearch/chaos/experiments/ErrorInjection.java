@@ -120,4 +120,23 @@ public class ErrorInjection extends ChaosExperiment {
         log.info("Applying error injection to blob: {}", blobName);
         throw new IOException("Chaos Error " + errorCode + ": " + errorMessage);
     }
+
+    /**
+     * Injects an error into a disk operation by throwing an {@link IOException}. Respects the
+     * configured error rate.
+     *
+     * @param fileName the name of the file being operated on.
+     * @param operation the disk operation type (e.g., "merge", "flush", "fsync", "read").
+     * @param threadPool the OpenSearch thread pool (unused for error injection).
+     * @throws IOException when the error rate check passes.
+     */
+    @Override
+    public void applyToDisk(String fileName, String operation, ThreadPool threadPool)
+            throws Exception {
+        if (errorRate != null && Math.random() > errorRate) {
+            return;
+        }
+        log.info("Applying error injection to disk op [{}] file [{}]", operation, fileName);
+        throw new IOException("Chaos Error " + errorCode + ": " + errorMessage);
+    }
 }

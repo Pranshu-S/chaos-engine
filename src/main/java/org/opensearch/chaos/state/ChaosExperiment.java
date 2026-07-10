@@ -143,4 +143,21 @@ public abstract class ChaosExperiment implements Writeable, ToXContentFragment {
     public void applyToBlob(String blobName, ThreadPool threadPool) throws Exception {
         throw new UnsupportedOperationException("Not targeted to BLOB: " + getExperimentType());
     }
+
+    /**
+     * Applies this chaos experiment to a disk/IO operation.
+     *
+     * <p>Subclasses override this method to inject faults (latency, errors, etc.) into disk
+     * operations such as merge, flush, fsync, or read. The default implementation throws {@link
+     * UnsupportedOperationException} for experiment types that do not support disk targeting.
+     *
+     * @param fileName the name of the file being operated on.
+     * @param operation the disk operation type (e.g., "merge", "flush", "fsync", "read").
+     * @param threadPool the OpenSearch thread pool for scheduling asynchronous work.
+     * @throws Exception if the experiment injects a failure or an unexpected error occurs.
+     */
+    public void applyToDisk(String fileName, String operation, ThreadPool threadPool)
+            throws Exception {
+        throw new UnsupportedOperationException("Not targeted to DISK: " + getExperimentType());
+    }
 }

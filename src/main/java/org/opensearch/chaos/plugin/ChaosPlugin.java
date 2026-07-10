@@ -15,6 +15,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.opensearch.action.ActionRequest;
 import org.opensearch.chaos.blob.ChaosBlobInterceptor;
+import org.opensearch.chaos.disk.ChaosDirectoryFactory;
 import org.opensearch.chaos.net.ChaosTransportInterceptor;
 import org.opensearch.chaos.net.TraceTransportInterceptor;
 import org.opensearch.chaos.rest.RestDeleteChaosRuleAction;
@@ -53,6 +54,7 @@ import org.opensearch.env.Environment;
 import org.opensearch.env.NodeEnvironment;
 import org.opensearch.plugins.ActionPlugin;
 import org.opensearch.plugins.BlobContainerInterceptorPlugin;
+import org.opensearch.plugins.IndexStorePlugin;
 import org.opensearch.plugins.NetworkPlugin;
 import org.opensearch.plugins.Plugin;
 import org.opensearch.repositories.RepositoriesService;
@@ -82,7 +84,7 @@ import org.opensearch.watcher.ResourceWatcherService;
  * ChaosExperiment, while also injecting behavior directly into the node’s networking layer.
  */
 public class ChaosPlugin extends Plugin
-        implements ActionPlugin, NetworkPlugin, BlobContainerInterceptorPlugin {
+        implements ActionPlugin, NetworkPlugin, BlobContainerInterceptorPlugin, IndexStorePlugin {
 
     private ChaosService chaosService;
     private TraceService traceService;
@@ -173,5 +175,12 @@ public class ChaosPlugin extends Plugin
     public List<BlobContainerInterceptor> getBlobContainerInterceptors() {
         logger.debug("ChaosPlugin: getBlobContainerInterceptors() called");
         return List.of(new ChaosBlobInterceptor(chaosService, threadPool));
+    }
+
+    /** Returns a directory factory that wraps Lucene directories for disk-level chaos injection. */
+    @Override
+    public java.util.Map<String, IndexStorePlugin.DirectoryFactory> getDirectoryFactories() {
+        return java.util.Map.of(
+                "chaos", new ChaosDirectoryFactory(() -> chaosService, () -> threadPool));
     }
 }

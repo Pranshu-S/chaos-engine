@@ -10,8 +10,10 @@ package org.opensearch.chaos.state;
 import java.io.IOException;
 
 import org.opensearch.chaos.blob.BlobScope;
+import org.opensearch.chaos.disk.DiskScope;
 import org.opensearch.chaos.scope.ActionScope;
 import org.opensearch.chaos.scope.DirectionScope;
+import org.opensearch.chaos.scope.IndexScope;
 import org.opensearch.chaos.scope.NodeScope;
 import org.opensearch.cluster.node.DiscoveryNode;
 import org.opensearch.core.common.io.stream.StreamInput;
@@ -31,7 +33,9 @@ public abstract class ChaosScope implements Writeable, ToXContentFragment {
         DIRECTION,
         NODE,
         ACTION,
-        BLOB
+        BLOB,
+        INDEX,
+        DISK
     }
 
     protected abstract void writeInner(StreamOutput out) throws IOException;
@@ -55,6 +59,10 @@ public abstract class ChaosScope implements Writeable, ToXContentFragment {
                 return new ActionScope(in);
             case BLOB:
                 return new BlobScope(in);
+            case INDEX:
+                return new IndexScope(in);
+            case DISK:
+                return new DiskScope(in);
             default:
                 throw new IllegalArgumentException("Unknown scope type: " + type);
         }
@@ -99,6 +107,10 @@ public abstract class ChaosScope implements Writeable, ToXContentFragment {
                 return new ActionScope(parser);
             case BLOB:
                 return new BlobScope(parser);
+            case INDEX:
+                return new IndexScope(parser);
+            case DISK:
+                return new DiskScope(parser);
             default:
                 throw new IllegalArgumentException("Unknown experiment type: " + scopeType);
         }

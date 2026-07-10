@@ -11,6 +11,8 @@ import java.util.Objects;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.opensearch.action.IndicesRequest;
+import org.opensearch.chaos.scope.IndexScope;
 import org.opensearch.chaos.service.ChaosService;
 import org.opensearch.chaos.state.InterceptLayer;
 import org.opensearch.core.transport.TransportResponse;
@@ -52,7 +54,14 @@ public class ChaosTransportInterceptor implements TransportInterceptor {
                         if (scopes != null
                                 && !scopes.isEmpty()
                                 && scopes.stream()
-                                        .allMatch(s -> s.matches(action, connection.getNode()))) {
+                                        .allMatch(
+                                                s -> {
+                                                    if (s instanceof IndexScope) {
+                                                        return matchesIndexScope(
+                                                                (IndexScope) s, request);
+                                                    }
+                                                    return s.matches(action, connection.getNode());
+                                                })) {
                             proceed =
                                     rule.getExperiment()
                                             .apply(
@@ -75,5 +84,21 @@ public class ChaosTransportInterceptor implements TransportInterceptor {
                 }
             }
         };
+    }
+
+    private static boolean matchesIndexScope(IndexScope scope, TransportRequest request) {
+        if (!(request instanceof IndicesRequest)) {
+            return false;
+        }
+        String[] indices = ((IndicesRequest) request).indices();
+        if (indices == null || indices.length == 0) {
+            return false;
+        }
+        for (String index : indices) {
+            if (scope.matchesIndex(index)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

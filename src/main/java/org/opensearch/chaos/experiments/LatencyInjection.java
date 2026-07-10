@@ -177,4 +177,39 @@ public class LatencyInjection extends ChaosExperiment {
 
         log.info("Completed latency injection to blob: {}", blobName);
     }
+
+    /**
+     * Injects artificial latency into a disk operation by scheduling a delayed countdown on the
+     * managed thread pool and awaiting its completion via a {@link CountDownLatch}. Respects the
+     * configured sample rate and applies jitter if configured.
+     *
+     * @param fileName the name of the file being operated on.
+     * @param operation the disk operation type (e.g., "merge", "flush", "fsync", "read").
+     * @param threadPool the OpenSearch thread pool used to schedule the delay.
+     * @throws InterruptedException if the waiting thread is interrupted.
+     */
+    @Override
+    public void applyToDisk(String fileName, String operation, ThreadPool threadPool)
+            throws Exception {
+        double randomSample = Math.random();
+        if (sample != null && randomSample > sample) {
+            log.debug(
+                    "Skipping latency injection - sample {} > threshold {}", randomSample, sample);
+            return;
+        }
+        long jitter = (jitterMs != null && jitterMs > 0) ? (long) (Math.random() * jitterMs) : 0;
+        long totalDelay = delayMs + jitter;
+        log.info(
+                "Applying latency injection to disk op [{}] file [{}] with delay {}ms",
+                operation,
+                fileName,
+                totalDelay);
+
+        CountDownLatch latch = new CountDownLatch(1);
+        threadPool.schedule(
+                latch::countDown,
+                timeValueMillis(totalDelay),
+                threadPoolName != null ? threadPoolName : ThreadPool.Names.GENERIC);
+        latch.await();
+    }
 }

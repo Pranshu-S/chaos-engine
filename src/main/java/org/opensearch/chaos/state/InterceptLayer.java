@@ -10,5 +10,6 @@ package org.opensearch.chaos.state;
 public enum InterceptLayer {
     BLOB,
     TRANSPORT,
+    DISK,
     ALL
 }

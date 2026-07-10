@@ -172,6 +172,81 @@ Target inbound or outbound traffic.
 }
 ```
 
+### Index Scope
+Target specific indices using glob patterns — the most natural unit of work for OpenSearch users.
+
+```json
+{
+  "type": "index",
+  "names": ["logs-*", "metrics-*"]
+}
+```
+
+### Disk Scope
+Target specific disk I/O operations (merge, flush, fsync, read). Requires indices created with `"index.store.type": "chaos"`.
+
+```json
+{
+  "type": "disk",
+  "during": ["merge", "flush"]
+}
+```
+
+## Disk/IO Layer Interception
+
+Inject faults at the Lucene directory level using `IndexStorePlugin.DirectoryFactory` to wrap directories with a fault-injecting `FilterDirectory`. This enables experiments during:
+
+- **merge** — IOException mid-segment-write, latency simulating slow disk
+- **flush** — ENOSPC simulation, fsync failures
+- **fsync** — Latency or failure on durable writes
+- **read** — Slow I/O, corruption simulation on segment reads
+
+### Setup
+Create indices with the chaos store type:
+```bash
+curl -X PUT "localhost:9200/my-index" -H "Content-Type: application/json" -d'
+{
+  "settings": {
+    "index.store.type": "chaos"
+  }
+}'
+```
+
+### Example: ENOSPC During Flush
+```bash
+curl -X PUT "localhost:9200/_chaos/rules" -H "Content-Type: application/json" -d'
+{
+  "experiment": {
+    "type": "error",
+    "errorCode": 28,
+    "errorMessage": "No space left on device",
+    "errorRate": 0.3
+  },
+  "scopes": [
+    {"type": "disk", "during": ["flush"]}
+  ],
+  "target": "DISK",
+  "duration_ms": 300000
+}'
+```
+
+### Example: Slow Merge I/O
+```bash
+curl -X PUT "localhost:9200/_chaos/rules" -H "Content-Type: application/json" -d'
+{
+  "experiment": {
+    "type": "latency",
+    "delayMs": 2000,
+    "jitterMs": 500
+  },
+  "scopes": [
+    {"type": "disk", "during": ["merge"]}
+  ],
+  "target": "DISK",
+  "duration_ms": 600000
+}'
+```
+
 ## API Reference
 
 ### Create Chaos Rule
